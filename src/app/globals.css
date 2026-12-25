@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+/*
+ * The look comes from the bahi-khata, the red cloth-bound ledger Indian shops
+ * keep: a stitched crimson cover, pale green ruled paper, and a double red rule
+ * before the amount column.
+ */
+@theme {
+  --color-cloth: #a3142e;
+  --color-cloth-deep: #7f0d22;
+  --color-paper: #e6eee3;
+  --color-sheet: #fbfdf9;
+  --color-rule: #c3d2c1;
+  --color-ink: #15241b;
+  --color-ink-soft: #4d5f53;
+  --color-leaf: #0e7a53;
+  --color-amber: #d9971a;
+  --color-blue: #3d6fb6;
+  --color-turmeric: #f2b632;
+
+  --font-sans:
+    var(--anek-latin), var(--anek-deva), var(--anek-taml), var(--anek-telu), var(--anek-knda),
+    var(--anek-mlym), var(--anek-beng), var(--anek-gujr), var(--anek-guru), var(--anek-orya),
+    system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-turmeric);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Amounts: wide, heavy figures that line up in a column. */
+  .amount {
+    font-stretch: 115%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+
+  /* The ledger's double red rule. */
+  .amount-rule {
+    border-left: 3px double color-mix(in srgb, var(--color-cloth) 55%, transparent);
+  }
+
+  /* The bound spine between the two open pages. */
+  .spine {
+    background:
+      repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.75) 0 10px, transparent 10px 18px) 9px 6px / 2px 100% no-repeat,
+      repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.75) 0 10px, transparent 10px 18px) right 9px top 6px / 2px 100% no-repeat,
+      linear-gradient(to right, var(--color-cloth), var(--color-cloth-deep) 50%, var(--color-cloth));
+  }
+
+  /* The mic is cut from the same cloth. Its stitching opens out with the voice. */
+  .mic {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--color-cloth);
+    color: white;
+    transition: background-color 150ms;
+  }
+  .mic:hover {
+    background: var(--color-cloth-deep);
+  }
+  .mic::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 2px dashed rgb(255 255 255 / 0.75);
+    border-radius: inherit;
+  }
+  .mic[data-listening="true"]::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border: 3px dashed var(--color-cloth);
+    border-radius: inherit;
+    transform: scale(calc(1 + var(--level, 0) * 0.3));
+    transition: transform 90ms linear;
+  }
+  .mic:disabled {
+    background: var(--color-ink-soft);
+  }
+
+  .button {
+    border-radius: 6px;
+    padding: 0.4rem 0.8rem;
+    font-weight: 500;
+    border: 1px solid var(--color-rule);
+    background: var(--color-sheet);
+  }
+  .button:hover {
+    border-color: var(--color-ink-soft);
+  }
+  .button:disabled {
+    opacity: 0.55;
+  }
+  .button-cloth {
+    background: var(--color-cloth);
+    border-color: var(--color-cloth);
+    color: white;
+  }
+  .button-cloth:hover {
+    background: var(--color-cloth-deep);
+    border-color: var(--color-cloth-deep);
+  }
+
+  .field {
+    width: 100%;
+    border: 1px solid var(--color-rule);
+    border-radius: 6px;
+    background: white;
+    padding: 0.4rem 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Running stitch along the edge of the cover. */
+@utility stitch-right {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.75) 0 10px,
+    transparent 10px 18px
+  );
+  background-size: 2px 100%;
+  background-position: right 9px top;
+  background-repeat: no-repeat;
+}
+
+@utility stitch-bottom {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgb(255 255 255 / 0.75) 0 10px,
+    transparent 10px 18px
+  );
+  background-size: 100% 2px;
+  background-position: left bottom 6px;
+  background-repeat: no-repeat;
+}
