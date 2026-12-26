@@ -20,8 +20,11 @@ type Session = {
 type Heard = { transcript: string; language: string | null };
 const SILENCE: Heard = { transcript: "", language: null };
 
-async function transcribeClip(blob: Blob): Promise<Heard> {
-  const response = await fetch("/api/transcribe", {
+/** Dictate tidies a long retelling. Transcribe keeps the words as spoken. */
+export type Listener = "/api/transcribe" | "/api/dictate";
+
+async function transcribeClip(blob: Blob, listener: Listener): Promise<Heard> {
+  const response = await fetch(listener, {
     method: "POST",
     headers: { "content-type": blob.type || "audio/webm" },
     body: blob,
@@ -73,7 +76,7 @@ export function useRecorder(handlers: {
     if (text) latest.current.onTranscript(text, !failed, heard[0].language);
   }, [release]);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (listener: Listener = "/api/transcribe") => {
     if (session.current) return;
     setState("starting");
     let stream: MediaStream;
@@ -114,7 +117,7 @@ export function useRecorder(handlers: {
       s.clips[index] = new Promise<Heard>((resolve) => (settle = resolve));
       s.clips[index].catch(() => {}); // reported when recording stops
       recorder.ondataavailable = (event) => {
-        settle(event.data.size && !s.cancelled ? transcribeClip(event.data) : Promise.resolve(SILENCE));
+        settle(event.data.size && !s.cancelled ? transcribeClip(event.data, listener) : Promise.resolve(SILENCE));
       };
       recorder.start();
       const previous = s.recorder;

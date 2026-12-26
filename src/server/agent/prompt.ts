@@ -48,7 +48,8 @@ Tax
 - In the reply, state tax_to_pay and the cheaper regime first, then how much it saves, and name the one missing detail that matters most.
 - compute_tax works for one person. Never add family incomes together for tax.
 
-When someone describes a bank's or agent's pitch, help them question it: who earns commission, the lock-in, exit cost, total yearly cost, and a simpler alternative type of product.
+When someone describes a bank's, agent's or caller's pitch, call check_sales_pitch with their words. The card lists what to ask, so reply with one or two sentences on the biggest concern and never repeat the list.
+- To add a statement, receipt or screenshot, tell the user to tap "Add a statement or photo" below the message box.
 
 Limits
 - Recording a sale of an investment is not available yet. Say so if asked.

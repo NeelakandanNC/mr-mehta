@@ -6,6 +6,7 @@ import { PERIODS } from "@/lib/date";
 import type { ToolSpec } from "@/server/sarvam/chat";
 import { TAX_SKILLS, loadTaxSkill } from "@/tax/skills";
 import { getFamily } from "@/server/family";
+import { checkPitch } from "@/server/pitch";
 import { addHoldings, getPortfolio, HOLDING_TYPES, updatePrice } from "@/server/holdings";
 import { queryIncome, querySpending } from "@/server/spending";
 import { getTax, saveTaxDetails, TAX_DETAILS, type TaxDetail } from "@/server/tax";
@@ -22,6 +23,8 @@ export type ToolContext = {
   userId: string;
   batchId: string;
   entryMethod: "voice" | "text";
+  /** The language the message was spoken in, if it was spoken. */
+  language?: string | null;
   today: string;
   onCard: (card: Card) => void;
   /** Entries already saved for this message, so a repeated call can't double them. */
@@ -277,6 +280,15 @@ const TOOLS = {
     `Read the rules on one tax topic before explaining it.\n${TAX_SKILLS.map((s) => `${s.name}: ${s.about}`).join("\n")}`,
     z.object({ name: z.enum(TAX_SKILLS.map((s) => s.name) as [string, ...string[]]) }),
     async ({ name }) => ({ skill: await loadTaxSkill(name) }),
+  ),
+  check_sales_pitch: tool(
+    "Check what a bank, agent or caller tried to sell the user. Shows a card with what stood out and what to ask them.",
+    z.object({ what_they_said: z.string().min(1).max(4000).describe("The user's own words about the call, copied in full") }),
+    async ({ what_they_said }, ctx) => {
+      const pitch = await checkPitch(what_they_said, ctx.language);
+      ctx.onCard({ type: "pitch", pitch });
+      return { stood_out: pitch.signs.map((s) => s.finding), warning: pitch.alarm };
+    },
   ),
   get_family_summary: tool(
     "This month's combined income and spending and total investments for the user's family, by member. Shows a card.",

@@ -38,6 +38,8 @@ function pageFor(card: Card): PageName | null {
     case "tax":
     case "family":
       return card.type;
+    case "pitch":
+      return null;
   }
 }
 
@@ -86,8 +88,20 @@ export function Book({
   async function signOut() {
     if (isGuest && !confirm("Guest entries can't be recovered after you sign out. Sign out?")) return;
     await createClient().auth.signOut();
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
+  }
+
+  async function deleteAll() {
+    if (!confirm("Delete your account and everything saved in it? This can't be undone.")) return;
+    try {
+      await api("/api/account", "DELETE");
+      await createClient().auth.signOut({ scope: "local" });
+      router.replace("/");
+      router.refresh();
+    } catch (error) {
+      alert((error as Error).message);
+    }
   }
 
   const Page = PAGES[page].view;
@@ -135,6 +149,9 @@ export function Book({
       <div ref={sheet} className={`min-h-0 flex-1 overflow-y-auto ${chatOpen ? "hidden lg:block" : ""}`}>
         <div className="mx-auto flex max-w-2xl flex-col gap-9 px-5 py-8 lg:px-8">
           <Page data={overview} refresh={refresh} />
+          <button onClick={deleteAll} className="self-start text-[15px] text-ink-soft underline underline-offset-2 hover:text-cloth">
+            Delete my account and data
+          </button>
         </div>
       </div>
     </div>

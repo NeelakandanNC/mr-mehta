@@ -228,7 +228,7 @@ async function buildSplits(
 export async function addTransactions(input: {
   userId: string;
   batchId: string;
-  entryMethod: "voice" | "text";
+  entryMethod: "voice" | "text" | "file";
   entries: NewEntry[];
   today?: string;
   /** Gives each entry its own batch, so they undo one at a time. */

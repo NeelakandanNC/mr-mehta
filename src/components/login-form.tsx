@@ -1,15 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SAMPLES } from "@/lib/samples";
 import { createClient } from "@/lib/supabase/browser";
-
-/** What people say, and the line it becomes in the book. */
-const SAMPLES = [
-  { lang: "ta", text: "சாப்பாட்டுக்கு 450 ரூபாய் UPI-ல கட்டினேன்", entry: "Lunch", detail: "Food, UPI", amount: "₹450" },
-  { lang: "hi", text: "पेट्रोल के लिए दो हज़ार नकद दिए", entry: "Petrol", detail: "Fuel, Cash", amount: "₹2,000" },
-  { lang: "en", text: "Got my 85,000 salary today", entry: "Salary", detail: "Income", amount: "₹85,000" },
-];
+import { GuestButton } from "./guest-button";
 
 export function LoginForm({
   googleEnabled,
@@ -20,7 +14,6 @@ export function LoginForm({
   initialError: string | null;
   next: string;
 }) {
-  const router = useRouter();
   const invited = next !== "/";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
@@ -35,22 +28,6 @@ export function LoginForm({
       setError("Google sign-in is not available right now.");
       setBusy(false);
     }
-  }
-
-  async function guest() {
-    setBusy(true);
-    setError(null);
-    const { error } = await createClient().auth.signInAnonymously();
-    if (error) {
-      setError("A guest account could not be opened. Try again in a minute.");
-      setBusy(false);
-      return;
-    }
-    // Someone joining a family starts with an empty book, not made-up money.
-    // The chat still works if the samples fail to load.
-    if (!invited) await fetch("/api/demo/seed", { method: "POST" }).catch(() => null);
-    router.replace(next);
-    router.refresh();
   }
 
   return (
@@ -75,13 +52,9 @@ export function LoginForm({
             Continue with Google
           </button>
         )}
-        <button
-          className={`button py-3 ${googleEnabled ? "" : "button-cloth"}`}
-          onClick={guest}
-          disabled={busy}
-        >
-          {busy ? "Opening your book…" : invited ? "Continue as a guest" : "Try with sample data"}
-        </button>
+        <GuestButton className={`button py-3 ${googleEnabled ? "" : "button-cloth"}`} next={next} empty={invited}>
+          {invited ? "Continue as a guest" : "Try with sample data"}
+        </GuestButton>
       </div>
       <p className="mt-3 text-[15px] text-ink-soft">
         {invited

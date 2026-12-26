@@ -40,7 +40,7 @@ const MAX_ATTEMPTS = 3;
 /** `body` is a function because a request body can only be sent once. */
 export async function sarvamFetch(
   path: string,
-  init: () => { body: BodyInit; headers?: Record<string, string> },
+  init: () => { method?: "GET"; body?: BodyInit; headers?: Record<string, string> },
   options: { timeoutMs?: number } = {},
 ): Promise<Response> {
   const key = process.env.SARVAM_API_KEY;
@@ -49,11 +49,11 @@ export async function sarvamFetch(
   }
 
   for (let attempt = 1; ; attempt++) {
-    const { body, headers } = init();
+    const { method, body, headers } = init();
     let response: Response;
     try {
       response = await fetch(baseUrl() + path, {
-        method: "POST",
+        method: method ?? "POST",
         headers: { "api-subscription-key": key, ...headers },
         body,
         signal: AbortSignal.timeout(options.timeoutMs ?? 45_000),

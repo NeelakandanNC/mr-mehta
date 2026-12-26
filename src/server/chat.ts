@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { chatMessages, chatThreads } from "@/db/schema";
 import type { Card } from "@/lib/cards";
@@ -81,18 +81,4 @@ export async function saveMessage(
     .onConflictDoNothing()
     .returning({ id: chatMessages.id });
   return rows.length === 1;
-}
-
-export async function messagesInLastDay(userId: string): Promise<number> {
-  const [row] = await getDb()
-    .select({ n: count() })
-    .from(chatMessages)
-    .where(
-      and(
-        eq(chatMessages.userId, userId),
-        eq(chatMessages.role, "user"),
-        gte(chatMessages.createdAt, new Date(Date.now() - 86_400_000)),
-      ),
-    );
-  return row.n;
 }

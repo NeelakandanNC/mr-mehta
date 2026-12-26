@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
 import { Book, type PageName } from "@/components/book";
+import { Landing } from "@/components/landing";
 import { todayIST } from "@/lib/date";
 import { getUser } from "@/server/auth";
 import { currentThread, loadMessages, refreshCards } from "@/server/chat";
@@ -9,7 +9,7 @@ const PAGES = ["expense", "income", "invested", "family", "tax"];
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const user = await getUser();
-  if (!user) redirect("/login");
+  if (!user) return <Landing />;
   const { page } = await searchParams;
   const [overview, messages] = await Promise.all([
     getOverview(user.id),

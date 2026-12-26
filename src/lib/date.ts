@@ -82,3 +82,25 @@ export function periodRange(period: Period, today: string): { from: string; to: 
     }
   }
 }
+
+const MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Reads a date as Indian documents print it, day first. Returns null if it is not a real date. */
+export function printedDate(text: string): string | null {
+  const t = text.trim().toLowerCase();
+  const iso = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  const dayFirst = t.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s/.,-]+(\d{1,2}|[a-z]{3,9})[\s/.,-]+(\d{4}|\d{2})(?!\d)/);
+  const monthFirst = t.match(/^([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/);
+  const parts = iso
+    ? [iso[1], iso[2], iso[3]]
+    : dayFirst
+      ? [dayFirst[3], dayFirst[2], dayFirst[1]]
+      : monthFirst
+        ? [monthFirst[3], monthFirst[1], monthFirst[2]]
+        : null;
+  if (!parts) return null;
+  const month = /^\d/.test(parts[1]) ? Number(parts[1]) : MONTH_NAMES.indexOf(parts[1].slice(0, 3)) + 1;
+  const year = parts[0].length === 2 ? `20${parts[0]}` : parts[0];
+  const date = `${year}-${String(month).padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+  return isRealDate(date) ? date : null;
+}

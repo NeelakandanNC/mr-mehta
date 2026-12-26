@@ -1,15 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Card, EntryView } from "@/lib/cards";
+import { APP_NAME } from "@/config";
+import type { Card, EntryView, ReviewView } from "@/lib/cards";
+import { api } from "@/lib/api";
+import { sendFile } from "@/lib/send-file";
 import type { ChatEvent } from "@/lib/chat-events";
 import { EntryCard } from "./entry-card";
+import { ImportReview, PasswordForm } from "./import-review";
+import { PitchCard } from "./pitch-card";
 import { FamilySheet } from "./family-sheet";
 import { HoldingList } from "./holding-list";
 import { MixBar } from "./charts";
 import { SpendingChart } from "./spending-chart";
 import { TaxSheet } from "./tax-sheet";
-import { speechLanguage } from "@/lib/speech";
+import { speechLanguage, wordsToSpeak } from "@/lib/speech";
 import { useRecorder } from "./use-recorder";
 import { useSpeaker } from "./use-speaker";
 
@@ -23,7 +28,15 @@ export type Message = {
   savedId?: string;
   /** The language the user was speaking when they asked. */
   spoken?: string | null;
+  /** What the wait is for. */
+  waitingFor?: string;
+  /** Rows from a file, not saved yet. */
+  review?: ReviewView;
+  /** A locked PDF that needs its password. */
+  locked?: File;
 };
+
+type Reply = { id: string; cards: Card[] };
 
 const EXAMPLES = [
   { lang: "en", text: "Paid 450 for lunch on UPI and 2,000 cash for petrol" },
@@ -49,6 +62,9 @@ export function Chat({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The next message retells a sales call. */
+  const [pitching, setPitching] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const mic = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -146,10 +162,70 @@ export function Chat({
     [applyEntries, hush, onCard, play, update],
   );
 
+  /** Puts a finished reply on screen and lets the pages catch up. */
+  const finish = useCallback(
+    (replyId: string, reply: Reply) => {
+      update(replyId, (m) => ({ ...m, cards: reply.cards, savedId: reply.id, review: undefined }));
+      reply.cards.forEach(onCard);
+    },
+    [onCard, update],
+  );
+
+  const askAboutPitch = useCallback(
+    async (text: string, language: string | null = null) => {
+      const id = crypto.randomUUID();
+      const replyId = crypto.randomUUID();
+      hush();
+      setBusy(true);
+      setNotice(null);
+      setPitching(false);
+      setMessages((all) => [
+        ...all,
+        { id, role: "user", text, cards: [] },
+        { id: replyId, role: "assistant", text: "", cards: [], waitingFor: "Going through what they said…" },
+      ]);
+      try {
+        const reply = await api<Reply>("/api/pitch", "POST", { id, text, language });
+        finish(replyId, reply);
+        if (language && speechLanguage(wordsToSpeak({ ...reply, text: "" }), language)) play(reply.id, language, true);
+      } catch (error) {
+        update(replyId, (m) => ({ ...m, error: (error as Error).message }));
+      }
+      setBusy(false);
+    },
+    [finish, hush, play, update],
+  );
+
+  const read = useCallback(
+    async (replyId: string, file: File, password?: string) => {
+      setBusy(true);
+      update(replyId, (m) => ({ ...m, locked: undefined, error: undefined }));
+      const result = await sendFile(file, password);
+      update(replyId, (m) =>
+        "review" in result
+          ? { ...m, review: result.review }
+          : { ...m, error: result.error, locked: result.needsPassword ? file : undefined },
+      );
+      setBusy(false);
+    },
+    [update],
+  );
+
+  function addFile(file: File) {
+    const replyId = crypto.randomUUID();
+    setNotice(null);
+    setMessages((all) => [
+      ...all,
+      { id: crypto.randomUUID(), role: "user", text: file.name, cards: [] },
+      { id: replyId, role: "assistant", text: "", cards: [], waitingFor: "Reading your file. A long statement can take a minute…" },
+    ]);
+    void read(replyId, file);
+  }
+
   const recorder = useRecorder({
     onTranscript: (text, complete, language) => {
       // Never act on half of what someone said. Let them fix it first.
-      if (complete && !busy) void send(text, "voice", language);
+      if (complete && !busy) void (pitching ? askAboutPitch(text, language) : send(text, "voice", language));
       else setDraft(text);
     },
     onError: setNotice,
@@ -160,13 +236,15 @@ export function Chat({
     const text = draft.trim();
     if (!text || busy) return;
     setDraft("");
-    void send(text, "text");
+    void (pitching ? askAboutPitch(text) : send(text, "text"));
   }
 
   const listening = recorder.state === "listening";
   const empty = messages.length === 0;
   const status = {
-    idle: empty ? "Tap and speak in any Indian language" : null,
+    idle: pitching
+      ? "What did they try to sell you? Tell me everything you remember, in any language."
+      : empty ? "Tap and speak in any Indian language" : null,
     starting: "Waiting for the microphone…",
     listening: "Listening. Tap again when you're done.",
     transcribing: "Writing down what you said…",
@@ -208,6 +286,9 @@ export function Chat({
                 speaking={speaker.playing === (message.savedId ?? message.id)}
                 onSpeak={() => speaker.play(message.savedId ?? message.id, message.spoken ?? null)}
                 onHush={hush}
+                onPassword={(password) => message.locked && void read(message.id, message.locked, password)}
+                onSaved={(reply) => finish(message.id, reply)}
+                onDismiss={() => update(message.id, (m) => ({ ...m, review: undefined, text: "Nothing was saved from this file." }))}
                 onEntries={(entries) => {
                   applyEntries(entries);
                   onChanged();
@@ -264,12 +345,41 @@ export function Chat({
               onClick={() => {
                 setNotice(null);
                 hush(); // or the mic would hear the reply
-                void (listening ? recorder.stop() : recorder.start());
+                void (listening ? recorder.stop() : recorder.start(pitching ? "/api/dictate" : "/api/transcribe"));
               }}
             >
               {listening ? <StopIcon /> : <MicIcon />}
             </button>
           </form>
+          <div className="mt-3 flex flex-wrap justify-center gap-2 text-[15px]">
+            <button type="button" className="button" disabled={busy} onClick={() => picker.current?.click()}>
+              Add a statement or photo
+            </button>
+            <button
+              type="button"
+              className={`button ${pitching ? "button-cloth" : ""}`}
+              aria-pressed={pitching}
+              disabled={busy || recorder.state !== "idle"}
+              onClick={() => setPitching(!pitching)}
+            >
+              Check a sales call
+            </button>
+            <input
+              ref={picker}
+              type="file"
+              hidden
+              aria-label="Statement or photo"
+              accept="application/pdf,image/*"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = ""; // so the same file can be chosen again
+                if (file) addFile(file);
+              }}
+            />
+          </div>
+          <p className="mt-2 text-center text-sm text-ink-soft">
+            Files are read by Sarvam, which may keep them for up to 45 days. {APP_NAME} keeps only the rows you save.
+          </p>
         </div>
       </div>
     </main>
@@ -284,6 +394,9 @@ function MessageView({
   onSpeak,
   onHush,
   onEntries,
+  onPassword,
+  onSaved,
+  onDismiss,
 }: {
   message: Message;
   today: string;
@@ -292,6 +405,9 @@ function MessageView({
   onSpeak: () => void;
   onHush: () => void;
   onEntries: (entries: EntryView[]) => void;
+  onPassword: (password: string) => void;
+  onSaved: (reply: Reply) => void;
+  onDismiss: () => void;
 }) {
   if (message.role === "user") {
     return (
@@ -300,27 +416,30 @@ function MessageView({
       </p>
     );
   }
+  const words = wordsToSpeak(message);
   return (
     <div className="flex flex-col gap-3">
       {message.cards.map((card, index) => (
         <CardView key={index} card={card} today={today} onEntries={onEntries} />
       ))}
+      {message.review && <ImportReview review={message.review} today={today} onSaved={onSaved} onDismiss={onDismiss} />}
       {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
-      {message.text && !waiting && speechLanguage(message.text, message.spoken) && (
+      {words && !waiting && speechLanguage(words, message.spoken) && (
         <button
-          className="-mt-2 flex items-center gap-1.5 self-start text-[15px] text-ink-soft underline-offset-2 hover:text-ink hover:underline"
+          className="-mt-1 flex items-center gap-1.5 self-start text-[15px] text-ink-soft underline-offset-2 hover:text-ink hover:underline"
           onClick={speaking ? onHush : onSpeak}
         >
           <SpeakerIcon />
           {speaking ? "Stop" : "Listen"}
         </button>
       )}
-      {waiting && !message.text && <p className="text-ink-soft">Checking your book…</p>}
+      {waiting && !message.text && <p className="text-ink-soft">{message.waitingFor ?? "Checking your book…"}</p>}
       {message.error && (
         <p role="alert" className="font-medium text-cloth">
           {message.error}
         </p>
       )}
+      {message.locked && <PasswordForm onSubmit={onPassword} />}
     </div>
   );
 }
@@ -362,6 +481,8 @@ function CardView({
       return <TaxSheet tax={card.tax} />;
     case "family":
       return <FamilySheet family={card.family} />;
+    case "pitch":
+      return <PitchCard pitch={card.pitch} />;
   }
 }
 

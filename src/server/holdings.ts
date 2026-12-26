@@ -90,7 +90,7 @@ function purchase(h: NewHolding): { costPaise: bigint; unitsE4: bigint | null } 
 export async function addHoldings(input: {
   userId: string;
   batchId: string;
-  entryMethod: "voice" | "text";
+  entryMethod: "voice" | "text" | "file";
   items: NewHolding[];
   today?: string;
 }): Promise<HoldingView[]> {

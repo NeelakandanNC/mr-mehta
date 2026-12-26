@@ -1,3 +1,5 @@
+import type { Method } from "./categories";
+
 /** Typed data the server sends for the client's fixed set of card components. */
 
 export type EntrySource = { method: string; account: string | null; amount: string };
@@ -132,13 +134,25 @@ export type FamilyView = {
   members: FamilyMemberView[];
 };
 
+/** What stood out in a sales call, and what to ask back. */
+export type PitchView = {
+  title: string;
+  signs: { finding: string; question: string; sure: number }[];
+  /** Set when they asked for something a real bank never asks for. */
+  alarm: string | null;
+  footer: string;
+  /** Code of the language the card is written in. */
+  language: string;
+};
+
 export type Card =
   | { type: "entries"; title: "added" | "changed" | "undone" | "found"; entries: EntryView[] }
   | { type: "spending"; spending: SpendingView }
   | { type: "holdings"; holdings: HoldingView[] }
   | { type: "portfolio"; portfolio: PortfolioView }
   | { type: "tax"; tax: TaxView }
-  | { type: "family"; family: FamilyView };
+  | { type: "family"; family: FamilyView }
+  | { type: "pitch"; pitch: PitchView };
 
 /** Everything the fixed pages show. */
 export type Overview = {
@@ -156,4 +170,53 @@ export type Overview = {
   family: FamilyView | null;
   tax: TaxView | null;
   taxProblem: string | null;
+};
+
+/** What a row in an uploaded file can be saved as. */
+export const ROW_TYPES = {
+  expense: "Expense",
+  income: "Income",
+  card_bill: "Card bill",
+  cash_withdrawal: "Cash withdrawal",
+  own_transfer: "Own transfer",
+  fd: "Fixed deposit",
+  mutual_fund: "Mutual fund",
+  equity: "Shares",
+  bond: "Bond",
+} as const;
+export type RowType = keyof typeof ROW_TYPES;
+
+/** One line read from a file, waiting for the user to check it. */
+export type ReviewRow = {
+  type: RowType;
+  date: string;
+  name: string;
+  /** Digits as printed, such as "1,240.00". */
+  amount: string;
+  /** Money came in rather than went out. */
+  incoming: boolean;
+  category: string | null;
+  /** How sure Prism is of the type, 0 to 100. */
+  sure: number;
+  /** How it was paid, when the file shows it. */
+  method: Method | null;
+  rate: string;
+  maturesOn: string;
+  units: string;
+  /** Ticked to be saved. */
+  include: boolean;
+  /** Why the row needs a look. */
+  note: string | null;
+};
+
+export type ReviewView = {
+  issuer: string;
+  isCard: boolean;
+  rows: ReviewRow[];
+  moneyIn: string;
+  moneyOut: string;
+  /** Whether opening balance, plus money in, less money out, gives the closing balance. */
+  balances: boolean | null;
+  /** Lines that had no readable amount. */
+  unread: number;
 };

@@ -23,7 +23,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   const { pathname } = request.nextUrl;
-  const open = ["/login", "/auth/", "/api/"].some((path) => pathname.startsWith(path));
+  const open = ["/login", "/auth/", "/api/"].some((path) => pathname.startsWith(path)) || pathname === "/";
   if (!data?.claims && !open) {
     const login = new URL("/login", request.url);
     if (pathname.startsWith("/join/")) login.searchParams.set("next", pathname);

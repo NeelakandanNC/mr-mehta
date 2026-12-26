@@ -1,3 +1,5 @@
+import type { Card } from "./cards";
+
 /** Scripts Bulbul can read aloud. Devanagari is Hindi unless the user spoke Marathi. */
 const SCRIPTS: [RegExp, string][] = [
   [/\p{Script=Tamil}/gu, "ta-IN"],
@@ -31,4 +33,16 @@ export function speechLanguage(text: string, spoken?: string | null): string | n
   }
   if (best) return best;
   return /[a-z]/i.test(text) ? "en-IN" : null;
+}
+
+/** What to say aloud for a reply: its words, or the questions on a sales call card. */
+export function wordsToSpeak(reply: { text: string; cards: Card[] }): string {
+  if (reply.text) return reply.text;
+  const card = reply.cards.find((c) => c.type === "pitch");
+  if (!card) return "";
+  const { title, alarm, signs, footer } = card.pitch;
+  return [title, alarm, ...signs.flatMap((s) => [s.finding, s.question]), footer]
+    .filter(Boolean)
+    .map((line) => (/[.?!\u0964]$/.test(line!) ? line : `${line}.`))
+    .join("\n");
 }

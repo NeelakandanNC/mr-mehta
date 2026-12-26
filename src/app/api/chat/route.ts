@@ -6,14 +6,14 @@ import { todayIST } from "@/lib/date";
 import { runAgent } from "@/server/agent/loop";
 import { systemPrompt } from "@/server/agent/prompt";
 import { getUser, unauthorized } from "@/server/auth";
-import { currentThread, loadMessages, messagesInLastDay, saveMessage } from "@/server/chat";
+import { currentThread, loadMessages, saveMessage } from "@/server/chat";
 import { complete, type ChatMessage } from "@/server/sarvam/chat";
 import { SarvamError } from "@/server/sarvam/client";
+import { overLimit } from "@/server/usage";
 
 export const maxDuration = 60;
 
 const HISTORY = 16;
-const DAILY_LIMIT = 200;
 
 const Body = z.object({
   id: z.uuid(),
@@ -31,12 +31,8 @@ export async function POST(request: Request) {
   }
   const { id, text, via, language } = body.data;
 
-  if ((await messagesInLastDay(user.id)) >= DAILY_LIMIT) {
-    return Response.json(
-      { error: "You have reached today's message limit. Try again tomorrow." },
-      { status: 429 },
-    );
-  }
+  const limit = await overLimit(user.id, "chat");
+  if (limit) return Response.json({ error: limit }, { status: 429 });
   const threadId = await currentThread(user.id);
   const history = await loadMessages(user.id, threadId, HISTORY);
   const isNew = await saveMessage({ id, threadId, userId: user.id, role: "user", text, cards: [] });
@@ -73,6 +69,7 @@ export async function POST(request: Request) {
             userId: user.id,
             batchId: randomUUID(),
             entryMethod: via,
+            language,
             today,
             saved: new Set(),
             onCard: (card) => {

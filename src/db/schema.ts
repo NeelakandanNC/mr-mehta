@@ -9,6 +9,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   time,
   timestamp,
@@ -254,4 +255,17 @@ export const familyInvites = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("family_invites_family").on(t.familyId)],
+).enableRLS();
+
+/** How often each person used a paid feature today. Holds counts only. */
+export const dailyUsage = pgTable(
+  "daily_usage",
+  {
+    day: date({ mode: "string" }).notNull(),
+    /** A user id, or "everyone" for the total. */
+    who: text().notNull(),
+    kind: text().notNull(),
+    used: integer().notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.who, t.kind] })],
 ).enableRLS();
