@@ -6,8 +6,14 @@ import * as schema from "./schema";
 function connect() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  // Supabase's transaction pooler does not support prepared statements.
-  const client = postgres(url, { prepare: false, max: 5 });
+  const client = postgres(url, {
+    max: 5,
+    // Supabase's transaction pooler supports neither prepared statements nor several
+    // queries in flight on one connection: it stops answering, and the page never loads.
+    prepare: false,
+    max_pipeline: 1,
+    query_timeout: 15,
+  });
   return drizzle({ client, schema, casing: "snake_case" });
 }
 
