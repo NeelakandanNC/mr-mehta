@@ -158,7 +158,7 @@ export async function reviewDocument(userId: string, doc: ReadDocument, today = 
     const paise = out ?? printedAmount(row.money_in);
     return paise ? [{ ...row, date: printedDate(row.date) ?? "", matures_on: printedDate(row.matures_on) ?? "", paise, incoming: !out }] : [];
   });
-  if (lines.length === 0) throw new InputError("No payments or investments were found in this file.");
+  if (lines.length === 0) throw new InputError("I didn't find any payments in this file. Try a bank statement, a bill, a payment screenshot or a deposit receipt.");
   if (lines.length > MAX_ROWS) throw new InputError(`This file has ${lines.length} entries. Upload up to ${MAX_ROWS} at a time.`);
 
   const [{ isCard, proof, rows }, saved] = await Promise.all([classify(doc, lines), alreadySaved(userId, lines, today)]);

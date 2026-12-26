@@ -3,18 +3,20 @@
 import { useState } from "react";
 import { SAMPLES } from "@/lib/samples";
 import { createClient } from "@/lib/supabase/browser";
+import { EmailSignIn } from "./email-sign-in";
 import { GuestButton } from "./guest-button";
 
 export function LoginForm({
-  googleEnabled,
+  options,
   initialError,
   next,
 }: {
-  googleEnabled: boolean;
+  options: { google: boolean; email: boolean };
   initialError: string | null;
   next: string;
 }) {
   const invited = next !== "/";
+  const canSignIn = options.google || options.email;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
 
@@ -34,8 +36,8 @@ export function LoginForm({
     <div className="w-full max-w-lg">
       <h2 className="text-2xl leading-tight font-bold text-balance sm:text-3xl">Say what happened to your money. It writes itself down.</h2>
       <ul className="mt-6 flex flex-col gap-5">
-        {SAMPLES.map((s) => (
-          <li key={s.lang} className="last:hidden sm:last:block">
+        {SAMPLES.slice(0, canSignIn ? 1 : undefined).map((s) => (
+          <li key={s.lang} className={canSignIn ? undefined : "last:hidden sm:last:block"}>
             <p lang={s.lang} className="text-xl leading-snug">&ldquo;{s.text}&rdquo;</p>
             <div className="mt-2 flex items-stretch rounded-md border border-rule bg-sheet">
               <p className="flex-1 px-4 py-2">
@@ -47,12 +49,14 @@ export function LoginForm({
         ))}
       </ul>
       <div className="mt-8 flex flex-col gap-3">
-        {googleEnabled && (
+        {options.google && (
           <button className="button button-cloth py-3" onClick={google} disabled={busy}>
             Continue with Google
           </button>
         )}
-        <GuestButton className={`button py-3 ${googleEnabled ? "" : "button-cloth"}`} next={next} empty={invited}>
+        {options.email && <EmailSignIn next={next} main={!options.google} />}
+        {canSignIn && <hr className="my-2 border-rule" />}
+        <GuestButton className={`button py-3 ${canSignIn ? "" : "button-cloth"}`} next={next} empty={invited}>
           {invited ? "Continue as a guest" : "Try with sample data"}
         </GuestButton>
       </div>

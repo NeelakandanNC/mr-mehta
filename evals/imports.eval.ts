@@ -30,6 +30,13 @@ describe.concurrent("real files", () => {
   });
 });
 
+describe.concurrent("pictures without money in them", () => {
+  it("says no payments were found", async () => {
+    const user = await createUser();
+    await expect(readPhoto(file("not-money.png"), "image/png").then((d) => reviewDocument(user, d))).rejects.toThrow(/any payments/);
+  });
+});
+
 const CALLS: [string, string, RegExp[], RegExp[], boolean][] = [
   ["en-IN", "Um, so the bank manager called and said there is a plan, no sorry, a ULIP, with guaranteed 12 percent returns. I have to pay one lakh every year for five years, and he said the offer closes today.", [/promised/, /locked/, /mixes/, /quickly/, /cost/], [], false],
   ["ta-IN", "பேங்க்ல இருந்து கால் பண்ணாங்க. ஒரு பிளான் இருக்கு, அஞ்சு வருஷத்துக்கு பணம் எடுக்க முடியாது, ஆனா பன்னிரண்டு சதவீதம் கண்டிப்பா கிடைக்கும்னு சொன்னாங்க.", [], [], false],

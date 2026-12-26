@@ -1,6 +1,7 @@
 import { APP_NAME } from "@/config";
 import { LoginForm } from "@/components/login-form";
 import { nextPath } from "@/lib/next-path";
+import { signInOptions } from "@/server/sign-in-options";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error, next } = await searchParams;
@@ -18,8 +19,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="flex flex-1 items-center px-7 py-8 md:px-16 md:py-12">
         <LoginForm
           next={nextPath(next)}
-          googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "true"}
-          initialError={error === "google" ? "Google sign-in didn't finish. Try again." : null}
+          options={await signInOptions()}
+          initialError={error === "signin" ? "Sign-in didn't finish. Try again." : null}
         />
       </div>
     </main>
