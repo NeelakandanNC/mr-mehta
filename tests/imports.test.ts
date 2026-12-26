@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createUser, deleteUsers } from "./db";
 import { getDb } from "@/db";
 import { dailyUsage } from "@/db/schema";
@@ -169,6 +169,17 @@ describe("locked PDFs", () => {
 });
 
 describe("daily limits", () => {
+  // The shared counter lives on between runs, so start it from nothing and put it back after.
+  const shared = eq(dailyUsage.who, "everyone");
+  let before: (typeof dailyUsage.$inferSelect)[];
+  beforeEach(async () => {
+    before = await getDb().delete(dailyUsage).where(shared).returning();
+  });
+  afterEach(async () => {
+    await getDb().delete(dailyUsage).where(shared);
+    if (before.length) await getDb().insert(dailyUsage).values(before);
+  });
+
   it("stops one person after their share", async () => {
     const uses = [];
     for (let i = 0; i < 11; i++) uses.push(await overLimit(user, "file"));
