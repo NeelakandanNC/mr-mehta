@@ -4,6 +4,8 @@ An audio-first money assistant for Indians. Say what happened to your money in y
 recorded, shown on fixed Expense, Income, Invested, Family and Tax pages, and explained back to you. You can
 also add a statement or photo, or retell a sales call and get the questions to ask before saying yes.
 
+**Try it:** https://mr-mehta.vercel.app (open a guest book with made-up data, no sign-up needed)
+
 Built for the Sarvam Year-End Hackathon, track "Save More Money".
 
 ## What Sarvam does here
