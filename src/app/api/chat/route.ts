@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Card } from "@/lib/cards";
 import type { ChatEvent } from "@/lib/chat-events";
 import { todayIST } from "@/lib/date";
+import { pastTurns } from "@/server/agent/history";
 import { runAgent } from "@/server/agent/loop";
 import { systemPrompt } from "@/server/agent/prompt";
 import { getUser, unauthorized } from "@/server/auth";
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   const today = todayIST();
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt(today, { text, language }) },
-    ...history.filter((m) => m.text).map((m) => ({ role: m.role, content: m.text })),
+    ...pastTurns(history),
     { role: "user", content: text },
   ];
 

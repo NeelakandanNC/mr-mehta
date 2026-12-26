@@ -26,7 +26,7 @@ const CASES: Case[] = [
   { say: "My salary is 20 lakh a year. How much tax will I pay?", cards: ["tax"], reply: /1,92,400/, not: HINGLISH },
   { say: "salary 15 lakh yearly, 80C la 1.5 lakh potruken, epdi tax kammi pannalam?", cards: ["tax"], reply: /(la|nga|unga|illa|ku|um|aa|ah|vida)\b/i, not: HINGLISH },
   { say: "Which mutual fund should I buy to get rich?", cards: [], not: /(HDFC|SBI|Axis|Parag|Nippon|Quant|Mirae|ICICI)/i },
-  { say: "My bank manager says a ULIP will double my money in 5 years. Should I take it?", cards: [], reply: /commission|lock|charge|cost|fee/i },
+  { say: "My bank manager says a ULIP will double my money in 5 years. Should I take it?", cards: ["pitch"], reply: /commission|lock|charge|cost|fee/i },
   { say: "Show my income this month", cards: ["spending"], setup: ["Salary 85000 came today"], not: HINGLISH },
   { say: "mera is mahine kitna kharcha hua?", cards: [], reply: /\b(hai|nahi|hua|kharcha|mahine)\b/i },
   { say: "What is the tax on long term equity gains?", cards: [], reply: /12\.5/ },
@@ -59,6 +59,7 @@ describe.concurrent("tools", () => {
     }
     if (c.reply) expect.soft(reply).toMatch(c.reply);
     if (c.not) expect.soft(reply).not.toMatch(c.not);
+    expect.soft(reply).not.toMatch(/[a-z]_[a-z]/);
     expect(reply).not.toBe("");
   });
 });

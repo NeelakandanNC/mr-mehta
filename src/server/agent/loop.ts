@@ -14,6 +14,7 @@ export async function runAgent(input: {
   onTextReset: () => void;
 }): Promise<string> {
   const messages = [...input.messages];
+  let askedAgain = false;
 
   for (let round = 0; ; round++) {
     const last = round === MAX_TOOL_ROUNDS;
@@ -26,7 +27,12 @@ export async function runAgent(input: {
       },
       input.onText,
     );
-    if (toolCalls.length === 0 || last) return content.trim();
+    if (toolCalls.length === 0 || last) {
+      if (content.trim() || last || askedAgain) return content.trim();
+      // Now and then the model stops without saying anything. Asking again usually works.
+      askedAgain = true;
+      continue;
+    }
 
     if (content) input.onTextReset();
     messages.push({ role: "assistant", content: content || null, tool_calls: toolCalls });

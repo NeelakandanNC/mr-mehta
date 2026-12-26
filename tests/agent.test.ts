@@ -106,6 +106,14 @@ describe("agent loop", () => {
     expect(await recentEntries(user)).toHaveLength(2);
   });
 
+  it("asks once more when the model says nothing, then gives up", async () => {
+    const once = script(say(" "), say("Hello"));
+    expect(await run(once.complete)).toBe("Hello");
+    const never = script(say(""));
+    expect(await run(never.complete)).toBe("");
+    expect(never.requests).toHaveLength(2);
+  });
+
   it("stops offering tools after the round limit", async () => {
     const model = script(call("list_recent_entries", {}));
     await run(model.complete);
