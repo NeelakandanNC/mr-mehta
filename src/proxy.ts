@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Refreshes the session and sends signed-out visitors to the sign-in page. */
+/** Refreshes the session and asks people to sign in before they open an invite. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
@@ -23,15 +23,14 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   const { pathname } = request.nextUrl;
-  const open = ["/login", "/auth/", "/api/"].some((path) => pathname.startsWith(path)) || pathname === "/";
-  if (!data?.claims && !open) {
+  if (!data?.claims && pathname.startsWith("/join/")) {
     const login = new URL("/login", request.url);
-    if (pathname.startsWith("/join/")) login.searchParams.set("next", pathname);
+    login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);
   }
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|ico)$).*)"],
+  matcher: ["/((?!_vercel|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|ico)$).*)"],
 };
