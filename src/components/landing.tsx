@@ -137,7 +137,8 @@ export function Landing() {
           <div className="lg:pt-2">
             <p className="max-w-[60ch]">
               {APP_NAME} is a free prototype. It gives information, not professional advice, and is not a SEBI-registered
-              adviser. Voice, reading and answers run on Sarvam&apos;s Indian language models.
+              adviser. Voice, reading and answers run on Sarvam&apos;s Indian language models.{" "}
+              <Link href="/privacy" className="underline">Privacy</Link>
             </p>
             <div className="mt-6">
               <GuestButton className="rounded-md bg-white px-6 py-3 text-lg font-semibold text-cloth hover:bg-paper disabled:opacity-70">

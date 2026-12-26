@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { SAMPLES } from "@/lib/samples";
 import { createClient } from "@/lib/supabase/browser";
@@ -63,7 +64,8 @@ export function LoginForm({
       <p className="mt-3 text-[15px] text-ink-soft">
         {invited
           ? "You have been invited to a family. Your guest book starts empty."
-          : "The guest book is private to you and filled with made-up entries."}
+          : "The guest book is private to you and filled with made-up entries."}{" "}
+        <Link href="/privacy" className="underline">Privacy</Link>
       </p>
       {error && (
         <p role="alert" className="mt-4 font-medium text-cloth">
