@@ -14,7 +14,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
           <>
             <h1 className="text-3xl leading-tight font-bold">Join {invite.familyName}?</h1>
             <p className="mt-3 text-ink-soft">
-              Your numbers will be added to the family totals. Nobody can change your entries, and you can leave at any time.
+              {invite.from && `${invite.from} invited you. `}Your numbers will be added to the family totals. Nobody can change your entries, and you can leave at any time.
             </p>
             <JoinForm token={token} />
           </>

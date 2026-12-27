@@ -5,7 +5,7 @@ import { createUser, deleteUsers } from "./db";
 import { getDb } from "@/db";
 import { families, familyInvites, familyMembers } from "@/db/schema";
 import {
-  createFamily, createInvite, getFamily, joinFamily, leaveFamily, previewInvite, setShare,
+  cancelInvite, createFamily, createInvite, getFamily, joinFamily, leaveFamily, previewInvite, setShare,
 } from "@/server/family";
 import { addHoldings, removeLots, updatePrice } from "@/server/holdings";
 import { addTransactions, editTransaction, InputError, undo } from "@/server/transactions";
@@ -46,6 +46,18 @@ describe("invites", () => {
     expect(await getFamily(ravi, TODAY)).toBeNull();
     await joinFamily(ravi, token, "Ravi", "totals");
     expect((await getFamily(ravi, TODAY))!.members.map((m) => m.name)).toEqual(["Asha", "Ravi"]);
+  });
+
+  it("lists them to their maker, names who sent it, and can cancel one", async () => {
+    await createFamily(asha, "Home", "Asha");
+    const token = await createInvite(asha);
+    expect(await previewInvite(token)).toEqual({ familyName: "Home", from: "Asha" });
+    const [invite] = (await getFamily(asha, TODAY))!.invites;
+    await cancelInvite(ravi, invite.id);
+    expect(await previewInvite(token)).not.toBeNull();
+    await cancelInvite(asha, invite.id);
+    expect(await previewInvite(token)).toBeNull();
+    expect((await getFamily(asha, TODAY))!.invites).toEqual([]);
   });
 
   it("works once", async () => {

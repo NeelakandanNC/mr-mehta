@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getUser, unauthorized } from "@/server/auth";
-import { createFamily, createInvite, joinFamily, leaveFamily, setShare } from "@/server/family";
+import { cancelInvite, createFamily, createInvite, joinFamily, leaveFamily, setShare } from "@/server/family";
 import { InputError } from "@/server/transactions";
 
 const share = z.enum(["totals", "full"]);
@@ -8,6 +8,7 @@ const name = z.string().trim().min(1).max(40);
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), name, displayName: name }),
   z.object({ action: z.literal("invite") }),
+  z.object({ action: z.literal("cancel_invite"), id: z.uuid() }),
   z.object({ action: z.literal("join"), token: z.string().max(100), displayName: name, share }),
   z.object({ action: z.literal("share"), share }),
   z.object({ action: z.literal("leave") }),
@@ -26,6 +27,9 @@ export async function POST(request: Request) {
         break;
       case "invite":
         return Response.json({ token: await createInvite(user.id) });
+      case "cancel_invite":
+        await cancelInvite(user.id, input.id);
+        break;
       case "join":
         await joinFamily(user.id, input.token, input.displayName, input.share);
         break;

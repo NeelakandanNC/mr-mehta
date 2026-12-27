@@ -132,6 +132,8 @@ export type FamilyView = {
   spent: string;
   yourShare: "totals" | "full";
   members: FamilyMemberView[];
+  /** Links you made that nobody has used yet. */
+  invites: { id: string; expires: string }[];
 };
 
 /** What stood out in a sales call, and what to ask back. */

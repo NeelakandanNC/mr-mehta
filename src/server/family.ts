@@ -4,7 +4,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { families, familyInvites, familyMembers } from "@/db/schema";
 import type { FamilyView } from "@/lib/cards";
-import { todayIST } from "@/lib/date";
+import { friendlyDate, todayIST } from "@/lib/date";
 import { formatINR } from "@/lib/money/format";
 import { getPortfolio, loadHoldings } from "./holdings";
 import { queryIncome, querySpending } from "./spending";
@@ -59,11 +59,36 @@ export async function createInvite(userId: string): Promise<string> {
 const usable = (token: string) =>
   and(eq(familyInvites.tokenHash, hash(token)), isNull(familyInvites.usedAt), gt(familyInvites.expiresAt, new Date()));
 
-export async function previewInvite(token: string): Promise<{ familyName: string } | null> {
+/** Stops a link you made from working. */
+export async function cancelInvite(userId: string, id: string): Promise<void> {
+  await getDb()
+    .delete(familyInvites)
+    .where(and(eq(familyInvites.id, id), eq(familyInvites.createdBy, userId), isNull(familyInvites.usedAt)));
+}
+
+const pendingInvites = (userId: string, familyId: string) =>
+  getDb()
+    .select({ id: familyInvites.id, expiresAt: familyInvites.expiresAt })
+    .from(familyInvites)
+    .where(
+      and(
+        eq(familyInvites.createdBy, userId),
+        eq(familyInvites.familyId, familyId),
+        isNull(familyInvites.usedAt),
+        gt(familyInvites.expiresAt, new Date()),
+      ),
+    )
+    .orderBy(asc(familyInvites.expiresAt));
+
+export async function previewInvite(token: string): Promise<{ familyName: string; from: string | null } | null> {
   const [row] = await getDb()
-    .select({ familyName: families.name })
+    .select({ familyName: families.name, from: familyMembers.displayName })
     .from(familyInvites)
     .innerJoin(families, eq(families.id, familyInvites.familyId))
+    .leftJoin(
+      familyMembers,
+      and(eq(familyMembers.userId, familyInvites.createdBy), eq(familyMembers.familyId, familyInvites.familyId)),
+    )
     .where(usable(token));
   return row ?? null;
 }
@@ -119,9 +144,10 @@ export async function getFamily(userId: string, today = todayIST()): Promise<Fam
   const mine = await membership(userId);
   if (!mine) return null;
   const db = getDb();
-  const [[family], members] = await Promise.all([
+  const [[family], members, invites] = await Promise.all([
     db.select().from(families).where(eq(families.id, mine.familyId)),
     db.select().from(familyMembers).where(eq(familyMembers.familyId, mine.familyId)).orderBy(asc(familyMembers.joinedAt)),
+    pendingInvites(userId, mine.familyId),
   ]);
 
   const rows = await Promise.all(
@@ -159,6 +185,7 @@ export async function getFamily(userId: string, today = todayIST()): Promise<Fam
     income: formatINR(total("income")),
     spent: formatINR(total("spent")),
     yourShare: mine.share,
+    invites: invites.map((i) => ({ id: i.id, expires: friendlyDate(todayIST(i.expiresAt), today) })),
     members: rows.map((r) => ({
       name: r.member.displayName,
       isYou: r.isYou,

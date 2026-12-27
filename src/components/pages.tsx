@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { APP_NAME } from "@/config";
 import { api } from "@/lib/api";
 import type { EntryView, FlowView, MonthBar, Overview, SpendingView } from "@/lib/cards";
 import { CategoryBars, MixBar, MonthColumns } from "./charts";
@@ -204,7 +205,8 @@ export function FamilyPage({ data, refresh }: Props) {
       if (result.token) {
         setCopied(false);
         setLink(`${location.origin}/join/${result.token}`);
-      } else await refresh();
+      } else if (body.action === "cancel_invite") setLink(null);
+      await refresh();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -248,19 +250,39 @@ export function FamilyPage({ data, refresh }: Props) {
       </Section>
       <Section title="Invite someone">
         {link ? (
-          <div className="flex gap-2">
-            <input readOnly value={link} aria-label="Invite link" className="field" onFocus={(e) => e.target.select()} />
+          <div className="flex flex-wrap gap-2">
+            <input readOnly value={link} aria-label="Invite link" className="field min-w-48 flex-1" onFocus={(e) => e.target.select()} />
             <button
               className="button button-cloth shrink-0"
               onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setError("Select the link and copy it."))}
             >
               {copied ? "Copied" : "Copy link"}
             </button>
+            <a
+              className="button shrink-0"
+              target="_blank"
+              rel="noreferrer"
+              href={`https://wa.me/?text=${encodeURIComponent(`Join “${family.name}” on ${APP_NAME}, so we can see our money together: ${link}`)}`}
+            >
+              Send on WhatsApp
+            </a>
           </div>
         ) : (
           <button className="button button-cloth" disabled={busy} onClick={() => act({ action: "invite" })}>Create invite link</button>
         )}
         <p className="mt-2 text-[15px] text-ink-soft">Works for one person, for 7 days.</p>
+        {family.invites.length > 0 && (
+          <ul className="mt-3 border-t border-rule text-[15px]">
+            {family.invites.map((i) => (
+              <li key={i.id} className="flex justify-between gap-4 border-b border-rule py-1.5">
+                <span>Unused link, works until {i.expires}</span>
+                <button className="underline underline-offset-2 hover:text-cloth" disabled={busy} onClick={() => act({ action: "cancel_invite", id: i.id })}>
+                  Cancel
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
       <ShareChoice value={family.yourShare} disabled={busy} onChange={(share) => act({ action: "share", share })} />
       {problem}

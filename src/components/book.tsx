@@ -23,6 +23,9 @@ const PAGES = {
 export type PageName = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as PageName[];
 
+/** On a phone the pages run past the edge, so the open one is brought into view. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest", inline: "center" });
+
 /** The page a chat card belongs to, so the book turns to it. */
 function pageFor(card: Card): PageName | null {
   switch (card.type) {
@@ -126,6 +129,7 @@ export function Book({
           return (
             <button
               key={name}
+              ref={current && !chatOpen ? intoView : undefined}
               aria-current={current ? "page" : undefined}
               className={`${tab} ${current ? (chatOpen ? `${other} lg:bg-paper lg:text-ink lg:hover:bg-paper lg:hover:text-ink` : chosen) : other}`}
               onClick={() => {
