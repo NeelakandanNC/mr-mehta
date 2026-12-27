@@ -51,6 +51,7 @@ export const frequency = pgEnum("frequency", [
   "at_maturity",
 ]);
 export const shareLevel = pgEnum("share_level", ["totals", "full"]);
+export const debtOrder = pgEnum("debt_order", ["highest_rate", "smallest_balance"]);
 export const chatRole = pgEnum("chat_role", ["user", "assistant"]);
 
 const id = () => uuid().primaryKey().defaultRandom();
@@ -256,6 +257,63 @@ export const familyInvites = pgTable(
   },
   (t) => [index("family_invites_family").on(t.familyId)],
 ).enableRLS();
+
+export const goals = pgTable(
+  "goals",
+  {
+    id: id(),
+    userId: userId(),
+    name: text().notNull(),
+    targetPaise: bigint({ mode: "bigint" }).notNull(),
+    savedPaise: bigint({ mode: "bigint" }).notNull().default(sql`0`),
+    dueOn: date({ mode: "string" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("goals_user_name").on(t.userId, sql`lower(${t.name})`),
+    check("goals_amounts", sql`${t.targetPaise} > 0 and ${t.savedPaise} >= 0`),
+  ],
+).enableRLS();
+
+export const debts = pgTable(
+  "debts",
+  {
+    id: id(),
+    userId: userId(),
+    name: text().notNull(),
+    /** Still to be paid. Zero once it is cleared. */
+    balancePaise: bigint({ mode: "bigint" }).notNull(),
+    /** Yearly, in hundredths of a percent. */
+    rateBps: integer().notNull(),
+    monthlyPaise: bigint({ mode: "bigint" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("debts_user_name").on(t.userId, sql`lower(${t.name})`),
+    check("debts_amounts", sql`${t.balancePaise} >= 0 and ${t.monthlyPaise} > 0 and ${t.rateBps} >= 0`),
+  ],
+).enableRLS();
+
+/** How someone chose to pay off everything they owe. */
+export const debtPlans = pgTable("debt_plans", {
+  userId: uuid()
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  extraPaise: bigint({ mode: "bigint" }).notNull().default(sql`0`),
+  order: debtOrder().notNull().default("highest_rate"),
+}).enableRLS();
+
+/** A page anyone with the link can open. No row means nothing is public. */
+export const publicProfiles = pgTable("public_profiles", {
+  userId: uuid()
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  slug: text().notNull().unique(),
+  displayName: text().notNull(),
+  /** Off means percentages only. */
+  showAmounts: boolean().notNull().default(false),
+  createdAt: createdAt(),
+}).enableRLS();
 
 /** How often each person used a paid feature today. Holds counts only. */
 export const dailyUsage = pgTable(

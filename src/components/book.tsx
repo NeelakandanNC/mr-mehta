@@ -8,11 +8,13 @@ import type { Card, Overview } from "@/lib/cards";
 import { createClient } from "@/lib/supabase/browser";
 import { Chat, type Message } from "./chat";
 import { ExpensePage, FamilyPage, IncomePage, InvestedPage, TaxPage } from "./pages";
+import { PlanPage } from "./plan-page";
 
 const PAGES = {
   expense: { label: "Expense", view: ExpensePage, figure: (o: Overview) => o.expense.month.total },
   income: { label: "Income", view: IncomePage, figure: (o: Overview) => o.income.month.total },
   invested: { label: "Invested", view: InvestedPage, figure: (o: Overview) => o.portfolio.value },
+  plan: { label: "Plan", view: PlanPage, figure: (o: Overview) => (o.plan.goals.length + o.plan.debts.length ? o.plan.needed : "Start") },
   family: { label: "Family", view: FamilyPage, figure: (o: Overview) => o.family?.invested ?? "Create" },
   tax: {
     label: "Tax",
@@ -40,6 +42,7 @@ function pageFor(card: Card): PageName | null {
       return "invested";
     case "tax":
     case "family":
+    case "plan":
       return card.type;
     case "pitch":
       return null;

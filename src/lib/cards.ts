@@ -136,6 +136,58 @@ export type FamilyView = {
   invites: { id: string; expires: string }[];
 };
 
+export type GoalView = {
+  id: string;
+  name: string;
+  target: string;
+  saved: string;
+  left: string;
+  /** 0 to 100 */
+  progress: number;
+  due: string;
+  dueOn: string;
+  monthly: string;
+  reached: boolean;
+  late: boolean;
+};
+export type DebtView = {
+  id: string;
+  name: string;
+  balance: string;
+  rate: string;
+  monthly: string;
+  interestNow: string;
+  /** The month it ends under the plan, such as "March 2028". */
+  clearBy: string | null;
+  cleared: boolean;
+};
+/** What someone is saving for and what they owe, with how long each takes. */
+export type PlanView = {
+  goals: GoalView[];
+  debts: DebtView[];
+  owed: string;
+  order: "highest_rate" | "smallest_balance";
+  extra: string;
+  payoff: { by: string; months: string; interest: string; /** Compared with paying only the usual amounts. */ saves: string | null; sooner: string | null } | null;
+  /** Why no end date can be given. */
+  problem: string | null;
+  /** Goals and extra loan payments, each month. */
+  needed: string;
+  budget: { spare: string; months: number; short: string | null } | null;
+};
+
+/** The page someone shares. Amounts are left out entirely unless they chose to show them. */
+export type ProfileView = {
+  name: string;
+  showAmounts: boolean;
+  growth: string | null;
+  loss: boolean;
+  value: string | null;
+  invested: string | null;
+  mix: { type: HoldingView["type"]; label: string; share: string; amount: string | null }[];
+  achievements: { title: string; detail: string }[];
+};
+
 /** What stood out in a sales call, and what to ask back. */
 export type PitchView = {
   title: string;
@@ -154,7 +206,8 @@ export type Card =
   | { type: "portfolio"; portfolio: PortfolioView }
   | { type: "tax"; tax: TaxView }
   | { type: "family"; family: FamilyView }
-  | { type: "pitch"; pitch: PitchView };
+  | { type: "pitch"; pitch: PitchView }
+  | { type: "plan"; plan: PlanView };
 
 /** Everything the fixed pages show. */
 export type Overview = {
@@ -170,6 +223,9 @@ export type Overview = {
   income: { month: SpendingView; year: SpendingView; months: MonthBar[]; recent: EntryView[] };
   portfolio: PortfolioView;
   family: FamilyView | null;
+  plan: PlanView;
+  /** Set while a public page is on. */
+  profile: { slug: string; view: ProfileView } | null;
   tax: TaxView | null;
   taxProblem: string | null;
 };

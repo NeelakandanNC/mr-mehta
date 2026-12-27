@@ -5,7 +5,7 @@ import { getUser } from "@/server/auth";
 import { currentThread, loadMessages, refreshCards } from "@/server/chat";
 import { getOverview } from "@/server/overview";
 
-const PAGES = ["expense", "income", "invested", "family", "tax"];
+const PAGES = ["expense", "income", "invested", "plan", "family", "tax"];
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const user = await getUser();

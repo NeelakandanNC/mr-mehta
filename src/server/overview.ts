@@ -4,6 +4,8 @@ import { addMonths, todayIST } from "@/lib/date";
 import { formatINR } from "@/lib/money/format";
 import { getFamily } from "./family";
 import { getPortfolio } from "./holdings";
+import { getPlan } from "./plan";
+import { ownProfile } from "./profile";
 import { monthFlow, monthlyTotals, queryIncome, querySpending, spendingCalendar } from "./spending";
 import { getTax } from "./tax";
 import { InputError, recentEntries } from "./transactions";
@@ -20,7 +22,7 @@ async function spendingChange(userId: string, today: string, now: bigint): Promi
 }
 
 export async function getOverview(userId: string, today = todayIST()): Promise<Overview> {
-  const [spent, spentMonths, spentRecent, earned, year, earnedMonths, earnedRecent, portfolio, family, calendar, tax] =
+  const [spent, spentMonths, spentRecent, earned, year, earnedMonths, earnedRecent, portfolio, family, calendar, tax, plan, profile] =
     await Promise.all([
       querySpending(userId, { period: "this_month" }, today),
       monthlyTotals(userId, "expense", today),
@@ -39,6 +41,8 @@ export async function getOverview(userId: string, today = todayIST()): Promise<O
           throw error;
         },
       ),
+      getPlan(userId, today),
+      ownProfile(userId, today),
     ]);
   return {
     expense: {
@@ -52,6 +56,8 @@ export async function getOverview(userId: string, today = todayIST()): Promise<O
     income: { month: earned, year, months: earnedMonths, recent: earnedRecent },
     portfolio,
     family,
+    plan,
+    profile,
     tax: tax.view,
     taxProblem: tax.problem,
   };

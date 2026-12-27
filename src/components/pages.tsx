@@ -9,12 +9,13 @@ import { EntryRows } from "./entry-rows";
 import { FamilySheet } from "./family-sheet";
 import { HoldingList } from "./holding-list";
 import { MonthCalendar } from "./month-calendar";
+import { ProfileSharing } from "./profile-sharing";
 import { ShareChoice } from "./share-choice";
 import { TaxSheet } from "./tax-sheet";
 
-type Props = { data: Overview; refresh: () => Promise<void> };
+export type Props = { data: Overview; refresh: () => Promise<void> };
 
-function Headline({ title, amount, children }: { title: string; amount: string; children?: React.ReactNode }) {
+export function Headline({ title, amount, children }: { title: string; amount: string; children?: React.ReactNode }) {
   return (
     <header>
       <h2 className="text-lg text-ink-soft">{title}</h2>
@@ -24,7 +25,7 @@ function Headline({ title, amount, children }: { title: string; amount: string; 
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
       <h3 className="mb-2 text-lg font-semibold">{title}</h3>
@@ -155,6 +156,9 @@ export function InvestedPage({ data, refresh }: Props) {
         <div className="rounded-md border border-rule bg-sheet">
           <HoldingList holdings={portfolio.holdings} onRemoved={() => void refresh()} />
         </div>
+      </Section>
+      <Section title="Show it off">
+        <ProfileSharing profile={data.profile} refresh={refresh} />
       </Section>
     </>
   );

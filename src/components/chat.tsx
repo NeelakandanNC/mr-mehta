@@ -9,6 +9,7 @@ import type { ChatEvent } from "@/lib/chat-events";
 import { EntryCard } from "./entry-card";
 import { ImportReview, PasswordForm } from "./import-review";
 import { PitchCard } from "./pitch-card";
+import { PlanCard } from "./plan-card";
 import { FamilySheet } from "./family-sheet";
 import { HoldingList } from "./holding-list";
 import { MixBar } from "./charts";
@@ -481,6 +482,8 @@ function CardView({
       return <TaxSheet tax={card.tax} />;
     case "family":
       return <FamilySheet family={card.family} />;
+    case "plan":
+      return <PlanCard plan={card.plan} />;
     case "pitch":
       return <PitchCard pitch={card.pitch} />;
   }

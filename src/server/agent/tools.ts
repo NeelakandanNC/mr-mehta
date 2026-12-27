@@ -5,7 +5,9 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, METHODS } from "@/lib/categories
 import { PERIODS } from "@/lib/date";
 import type { ToolSpec } from "@/server/sarvam/chat";
 import { TAX_SKILLS, loadTaxSkill } from "@/tax/skills";
+import { ORDERS } from "@/lib/money/plan";
 import { getFamily } from "@/server/family";
+import { getPlan, saveDebt, saveDebtPlan, saveGoal } from "@/server/plan";
 import { checkPitch } from "@/server/pitch";
 import { addHoldings, getPortfolio, HOLDING_TYPES, updatePrice } from "@/server/holdings";
 import { queryIncome, querySpending } from "@/server/spending";
@@ -133,6 +135,24 @@ function tool<S extends z.ZodObject>(
     description,
     input,
     run: async (args: unknown, ctx: ToolContext) => run(input.parse(args), ctx),
+  };
+}
+
+async function showPlan(ctx: ToolContext) {
+  const plan = await getPlan(ctx.userId, ctx.today);
+  if (plan.goals.length + plan.debts.length === 0) return { status: "no goals or debts recorded" };
+  ctx.onCard({ type: "plan", plan });
+  const { goals, debts, payoff, budget } = plan;
+  return {
+    goals: goals.map((g) => ({ name: g.name, target: g.target, saved: g.saved, by: g.due, save_each_month: g.monthly, reached: g.reached })),
+    debts: debts.map((d) => ({ name: d.name, owed: d.balance, rate: d.rate, monthly: d.monthly, ends: d.clearBy ?? (d.cleared ? "cleared" : null) })),
+    total_owed: plan.owed,
+    extra_each_month: plan.extra,
+    all_loans_end: payoff && { month: payoff.by, takes: payoff.months, interest_left: payoff.interest, interest_saved: payoff.saves, earlier_by: payoff.sooner },
+    problem: plan.problem,
+    needed_each_month: plan.needed,
+    left_after_spending_each_month: budget?.spare ?? "unknown, no full month of income is recorded",
+    short_by: budget?.short,
   };
 }
 
@@ -289,6 +309,58 @@ const TOOLS = {
       const pitch = await checkPitch(what_they_said, ctx.language);
       ctx.onCard({ type: "pitch", pitch });
       return { stood_out: pitch.signs.map((s) => s.finding), warning: pitch.alarm };
+    },
+  ),
+  save_goals: tool(
+    "Save or change things the user wants to save up for. A goal with the same name is changed, so send only what changed. Shows a card.",
+    z.object({
+      goals: z
+        .array(
+          z.object({
+            name: z.string().max(60).describe('Short, e.g. "New bike"'),
+            target: amount.optional().describe("What it costs in all, as said"),
+            saved: amount.optional().describe("Already saved for it, only if said"),
+            due: date.optional().describe("By when, if a date was said"),
+            in_months: z.number().int().min(1).max(600).optional().describe("By when, if a length of time was said"),
+          }),
+        )
+        .min(1)
+        .max(5),
+    }),
+    async ({ goals }, ctx) => {
+      for (const goal of goals) await saveGoal(ctx.userId, goal, ctx.today);
+      return showPlan(ctx);
+    },
+  ),
+  save_debts: tool(
+    "Save or change loans and card balances the user still owes. A debt with the same name is changed, so send only what changed. Shows a card.",
+    z.object({
+      debts: z
+        .array(
+          z.object({
+            name: z.string().max(60).describe('Short, e.g. "Car loan"'),
+            balance: amount.optional().describe('Still owed, as said. "0" once it is fully paid'),
+            rate: z.string().max(8).optional().describe('Yearly interest in percent: "10.5". "0" if none'),
+            monthly: amount.optional().describe("EMI or usual payment each month, as said"),
+          }),
+        )
+        .min(1)
+        .max(5),
+    }),
+    async ({ debts }, ctx) => {
+      for (const debt of debts) await saveDebt(ctx.userId, debt);
+      return showPlan(ctx);
+    },
+  ),
+  get_plan: tool(
+    "The user's goals and debts: what to save each month, when loans end and what paying extra saves. Shows a card.",
+    z.object({
+      extra_per_month: amount.optional().describe("Extra towards loans each month, only if the user gives it"),
+      order: z.enum(ORDERS).optional().describe("Which loan gets the extra first, only if the user chooses"),
+    }),
+    async ({ extra_per_month, order }, ctx) => {
+      await saveDebtPlan(ctx.userId, { extra: extra_per_month, order });
+      return showPlan(ctx);
     },
   ),
   get_family_summary: tool(

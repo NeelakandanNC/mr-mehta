@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: `Privacy, ${APP_NAME}` };
 
 const SECTIONS: [string, string[]][] = [
   ["What is saved", [
-    "The entries, investments and tax details you add, and your chat messages, including the text of what you say.",
+    "The entries, investments, goals, loans and tax details you add, and your chat messages, including the text of what you say.",
     "Files and voice recordings are not saved. From a file, only the rows you approve are saved.",
     "If you sign in with Google or email, your email address. Google also shares your name and profile picture link. They are used only to sign you in. A guest book has none of these.",
   ]],
@@ -17,6 +17,9 @@ const SECTIONS: [string, string[]][] = [
   ]],
   ["Family", [
     "If you join a family, its members see only your totals unless you choose to share details. You can change that or leave at any time.",
+  ]],
+  ["Your public page", [
+    "Nothing is public unless you turn on a page to share. It then shows the name you choose, your growth, your investment mix and achievements to anyone with the link, in percentages unless you choose amounts. It never shows which shares or funds you hold. Turning it off stops the link for good.",
   ]],
   ["What not to share", [
     `${APP_NAME} never needs your full card number, CVV, PIN, OTP or bank password. Please don't type or say them.`,
@@ -47,7 +50,7 @@ export default function PrivacyPage() {
             Ask on the <a className="underline" href="https://github.com/NeelakandanNC/mr-mehta/issues">project&apos;s GitHub page</a>. It is public, so leave out personal details.
           </p>
         </section>
-        <p className="mt-9 text-[15px] text-ink-soft">Last changed 26 December 2026.</p>
+        <p className="mt-9 text-[15px] text-ink-soft">Last changed 27 December 2026.</p>
       </article>
     </main>
   );

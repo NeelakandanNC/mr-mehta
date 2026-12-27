@@ -81,7 +81,7 @@ export function MonthColumns({ months, kind }: { months: MonthBar[]; kind: "expe
 
 const MIX = { fd: "bg-leaf", equity: "bg-amber", mutual_fund: "bg-cloth", bond: "bg-blue" };
 
-export function MixBar({ mix }: { mix: PortfolioView["mix"] }) {
+export function MixBar({ mix }: { mix: { type: PortfolioView["mix"][number]["type"]; label: string; share: string; amount: string | null }[] }) {
   return (
     <div>
       <div className="flex h-6 gap-0.5" aria-hidden>
@@ -98,8 +98,8 @@ export function MixBar({ mix }: { mix: PortfolioView["mix"] }) {
           <li key={m.type} className="flex items-baseline gap-2 border-b border-rule py-1.5 text-[15px]">
             <span className={`size-3 shrink-0 self-center rounded-sm ${MIX[m.type]}`} aria-hidden />
             {m.label}
-            <span className="text-ink-soft">{m.share}%</span>
-            <span className="amount ml-auto">{m.amount}</span>
+            {m.amount && <span className="text-ink-soft">{m.share}%</span>}
+            <span className="amount ml-auto">{m.amount ?? `${m.share}%`}</span>
           </li>
         ))}
       </ul>

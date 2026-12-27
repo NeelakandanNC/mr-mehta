@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { addDays, addMonths, todayIST } from "@/lib/date";
 import { createFamily, createInvite, joinFamily } from "./family";
 import { addHoldings, type NewHolding } from "./holdings";
+import { saveDebt, saveDebtPlan, saveGoal } from "./plan";
 import { addTransactions, recentEntries, type NewEntry } from "./transactions";
 
 /** Invented data for guests. No real people, accounts, companies or shops. */
@@ -78,6 +79,14 @@ async function seedHoldings(userId: string, today: string, items: typeof HOLDING
   }
 }
 
+async function seedPlan(userId: string, today: string) {
+  await saveGoal(userId, { name: "Emergency fund", target: "3 lakh", saved: "1.2 lakh", in_months: 18 }, today);
+  await saveGoal(userId, { name: "Goa trip", target: "80000", saved: "35000", in_months: 6 }, today);
+  await saveDebt(userId, { name: "Bike loan", balance: "62000", rate: "11.5", monthly: "3400" });
+  await saveDebt(userId, { name: "Credit card", balance: "28000", rate: "42", monthly: "2500" });
+  await saveDebtPlan(userId, { extra: "3000" });
+}
+
 /** A made-up relative, so guests can see the family page working. */
 async function seedFamily(userId: string, today: string) {
   const relative = randomUUID();
@@ -97,5 +106,6 @@ export async function seedDemo(userId: string): Promise<void> {
   const today = todayIST();
   await seedMoney(userId, today, "main");
   await seedHoldings(userId, today, HOLDINGS);
+  await seedPlan(userId, today);
   await seedFamily(userId, today).catch(() => console.error("could not add the sample family"));
 }
