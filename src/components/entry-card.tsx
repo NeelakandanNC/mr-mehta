@@ -140,6 +140,7 @@ function EditForm({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState(entry.kind);
   const method = entry.sources[0]?.method ?? "unspecified";
   const isSplit = entry.kind !== "transfer" && entry.sources.length > 1;
   const plainAmount = entry.amount.replace(/[₹,]/g, "");
@@ -149,6 +150,7 @@ function EditForm({
     const form = new FormData(event.currentTarget);
     const value = (name: string) => form.get(name)?.toString().trim();
     const patch: Record<string, unknown> = {};
+    if (kind !== entry.kind) patch.kind = kind;
     if (value("amount") !== undefined && value("amount") !== plainAmount) patch.amount = value("amount");
     if (value("date") !== entry.occurredOn) patch.date = value("date");
     if (value("note") !== (entry.note ?? "")) patch.note = value("note") || null;
@@ -169,6 +171,17 @@ function EditForm({
 
   return (
     <form onSubmit={save} className="grid grid-cols-2 gap-3 px-4 py-4 text-[15px]">
+      {entry.kind !== "transfer" && (
+        <fieldset className="col-span-2 flex gap-5">
+          <legend className="sr-only">Money in or out</legend>
+          {([["expense", "Money out"], ["income", "Money in"]] as const).map(([value, text]) => (
+            <label key={value} className="flex items-center gap-2">
+              <input type="radio" name="kind" className="size-4 accent-cloth" checked={kind === value} onChange={() => setKind(value)} />
+              {text}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label>
         Amount
         <input name="amount" className="field amount" defaultValue={plainAmount} disabled={isSplit} required autoFocus />
@@ -182,15 +195,15 @@ function EditForm({
         <input name="note" className="field" defaultValue={entry.note ?? ""} maxLength={280} />
       </label>
       <label>
-        {entry.kind === "income" ? "From" : "Paid to"}
+        {kind === "income" ? "From" : "Paid to"}
         <input name="merchant" className="field" defaultValue={entry.merchant ?? ""} maxLength={120} />
       </label>
       {entry.kind !== "transfer" && (
         <>
           <label>
             Category
-            <select name="category" className="field" defaultValue={entry.category ?? "other"}>
-              {(entry.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
+            <select key={kind} name="category" className="field" defaultValue={kind === entry.kind ? (entry.category ?? "other") : "other"}>
+              {(kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
                 <option key={c} value={c}>
                   {label(c)}
                 </option>
@@ -198,7 +211,7 @@ function EditForm({
             </select>
           </label>
           <label>
-            {entry.kind === "income" ? "Received by" : "Paid by"}
+            {kind === "income" ? "Received by" : "Paid by"}
             <select name="method" className="field" defaultValue={method} disabled={isSplit}>
               {method === "unspecified" && (
                 <option value="unspecified" disabled>

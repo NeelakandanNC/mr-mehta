@@ -158,6 +158,7 @@ const TOOLS = {
     "Change one saved entry. Send only the fields that change.",
     z.object({
       id: z.uuid().describe("From list_recent_entries"),
+      kind: z.enum(["expense", "income"]).optional().describe("Only when money in was saved as money out, or the reverse"),
       amount: amount.optional(),
       date: date.optional(),
       merchant: z.string().max(120).optional(),

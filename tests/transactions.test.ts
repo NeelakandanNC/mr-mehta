@@ -205,6 +205,24 @@ describe("privacy between users", () => {
     expect((await month(other)).total).toBe("₹0");
     expect((await month()).total).toBe("₹999");
   });
+
+  it("turns spending into income when it was saved the wrong way round", async () => {
+    const [entry] = await add([{ kind: "expense", amount: "5000", category: "food", merchant: "Vassol", source: { method: "cash" } }]);
+    const fixed = await editTransaction(user, entry.id, { kind: "income" }, TODAY);
+    expect([fixed.kind, fixed.amount, fixed.category, fixed.sources[0].method]).toEqual(["income", "₹5,000", "other", "cash"]);
+    expect((await month()).total).toBe("₹0");
+    const paise = async () => (await getDb().select().from(transactionSplits).where(eq(transactionSplits.transactionId, entry.id))).map((x) => x.amountPaise);
+    expect(await paise()).toEqual([500000n]);
+    // Back again, with a new amount at the same time.
+    await editTransaction(user, entry.id, { kind: "expense", amount: "40", category: "food" }, TODAY);
+    expect(await paise()).toEqual([-4000n]);
+    expect((await month()).total).toBe("₹40");
+  });
+
+  it("does not switch a transfer", async () => {
+    const [entry] = await add([{ kind: "transfer", amount: "500", source: { method: "debit_card" }, to: { method: "cash" } }]);
+    await expect(editTransaction(user, entry.id, { kind: "income" }, TODAY)).rejects.toThrow(/switched/);
+  });
 });
 
 describe("spending summary", () => {

@@ -4,6 +4,7 @@ import { getUser, unauthorized } from "@/server/auth";
 import { editTransaction, InputError } from "@/server/transactions";
 
 const Patch = z.strictObject({
+  kind: z.enum(["expense", "income"]).optional(),
   amount: z.string().max(80).optional(),
   date: z.string().optional(),
   merchant: z.string().max(120).nullable().optional(),

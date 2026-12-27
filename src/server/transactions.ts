@@ -280,6 +280,8 @@ export async function addTransactions(input: {
 }
 
 export type EntryPatch = {
+  /** Turns spending into income or back, for an entry that was understood the wrong way round. */
+  kind?: "expense" | "income";
   amount?: string;
   date?: string;
   merchant?: string | null;
@@ -303,7 +305,15 @@ export async function editTransaction(
       )
       .for("update");
     if (!current) throw new InputError("That entry was not found.");
-    assertCategory({ kind: current.kind, category: patch.category });
+    const kind = patch.kind ?? current.kind;
+    const flipped = kind !== current.kind;
+    if (flipped && !["expense", "income"].includes(current.kind)) {
+      throw new InputError("Only spending and income can be switched. Undo this entry and add it again.");
+    }
+    assertCategory({ kind, category: patch.category });
+    // Most categories belong to one side only.
+    const known: readonly string[] = kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    const kept = flipped && !known.includes(current.category ?? "other") ? "other" : current.category;
 
     const splits = await tx
       .select()
@@ -321,11 +331,15 @@ export async function editTransaction(
       throw new InputError("This entry is split across accounts. Undo it and add it again.");
     }
 
-    if (amountChanged) {
+    if (amountChanged || flipped) {
       for (const split of splits) {
         await tx
           .update(transactionSplits)
-          .set({ amountPaise: split.amountPaise < 0n ? -amount : amount })
+          .set({
+            amountPaise: amountChanged
+              ? split.amountPaise < 0n !== flipped ? -amount : amount
+              : -split.amountPaise,
+          })
           .where(eq(transactionSplits.id, split.id));
       }
     }
@@ -342,10 +356,11 @@ export async function editTransaction(
     await tx
       .update(transactions)
       .set({
+        kind,
         amountPaise: amount,
         occurredOn: patch.date ? dateOrThrow(patch.date, today) : current.occurredOn,
         merchant: patch.merchant === undefined ? current.merchant : clean(patch.merchant),
-        category: patch.category ?? current.category,
+        category: patch.category ?? kept,
         note: patch.note === undefined ? current.note : clean(patch.note, 280),
         assumptions,
       })
