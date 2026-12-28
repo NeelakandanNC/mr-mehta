@@ -10,7 +10,6 @@ import type { Props } from "./pages";
 const KNOWN = [
   { name: "Zerodha Kite", url: "https://mcp.kite.trade/mcp" },
   { name: "Upstox", url: "https://mcp.upstox.com/mcp" },
-  { name: "INDmoney", url: "https://mcp.indmoney.com/mcp" },
   { name: "Dhan", url: "https://mcp.dhan.co/mcp" },
 ];
 

@@ -38,8 +38,9 @@ what was not.
 
 ## Other apps
 
-On the Apps page you can connect any finance app that has a remote MCP server, such as Zerodha Kite, Upstox,
-INDmoney or Dhan. There is a made-up sample broker to try it with.
+On the Apps page you can connect any finance app that has a remote MCP server, such as Zerodha Kite, Upstox or
+Dhan. There is a made-up sample broker to try it with. Some apps answer only servers in India, and the live site
+runs in Ireland, so those connect only when you run it yourself.
 
 - Tools the app marks as read-only run by themselves. Everything else is held on a card that shows exactly what
   will be sent, and runs once, only after you tap Approve.
