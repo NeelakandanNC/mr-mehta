@@ -15,6 +15,14 @@ const SECTIONS: [string, string[]][] = [
     "Supabase stores the book and handles sign-in, in Ireland. Vercel runs the site and counts page visits.",
     "Your data is not sold, and it is not used for advertising.",
   ]],
+  ["Calls", [
+    "When you start a call, Sarvam's voice agent is given the name and the questions on the card, and hears your microphone until the call ends. Sarvam records the call and writes it up. What was said is not saved in your book, only the notes you ask for.",
+  ]],
+  ["Apps you connect", [
+    `You sign in on the app's own page, so ${APP_NAME} never sees that password. The permission it gives back is stored encrypted, and is removed when you disconnect the app.`,
+    "What the app returns is sent to Sarvam to answer you. It is not copied into your book. An action you were asked to approve is saved with the app's answer.",
+    "Anything the app doesn't mark as only reading waits for your approval, every time.",
+  ]],
   ["Family", [
     "If you join a family, its members see only your totals unless you choose to share details. You can change that or leave at any time.",
   ]],
@@ -50,7 +58,7 @@ export default function PrivacyPage() {
             Ask on the <a className="underline" href="https://github.com/NeelakandanNC/mr-mehta/issues">project&apos;s GitHub page</a>. It is public, so leave out personal details.
           </p>
         </section>
-        <p className="mt-9 text-[15px] text-ink-soft">Last changed 27 December 2026.</p>
+        <p className="mt-9 text-[15px] text-ink-soft">Last changed 28 December 2026.</p>
       </article>
     </main>
   );

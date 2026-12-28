@@ -5,12 +5,12 @@ import { getUser } from "@/server/auth";
 import { currentThread, loadMessages, refreshCards } from "@/server/chat";
 import { getOverview } from "@/server/overview";
 
-const PAGES = ["expense", "income", "invested", "plan", "family", "tax"];
+const PAGES = ["expense", "income", "invested", "plan", "family", "tax", "apps"];
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const user = await getUser();
   if (!user) return <Landing />;
-  const { page } = await searchParams;
+  const { page, app_error } = await searchParams;
   const [overview, messages] = await Promise.all([
     getOverview(user.id),
     currentThread(user.id)
@@ -23,6 +23,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       messages={messages}
       today={todayIST()}
       isGuest={user.isGuest}
+      appFailed={app_error !== undefined}
       startOn={typeof page === "string" && PAGES.includes(page) ? (page as PageName) : null}
     />
   );

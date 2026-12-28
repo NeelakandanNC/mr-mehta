@@ -105,8 +105,7 @@ export const complete: Complete = async (request, onText) => {
     body: JSON.stringify({
       model: "sarvam-105b",
       messages: request.messages,
-      tools: request.tools,
-      tool_choice: request.toolChoice,
+      ...(request.tools.length > 0 && { tools: request.tools, tool_choice: request.toolChoice }),
       temperature: 0.2,
       // Reasoning tokens count towards max_tokens, so leave room for both.
       reasoning_effort: "low",

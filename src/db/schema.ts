@@ -17,6 +17,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
+import type { ActionStatus, AppToolView, ConnectionStatus } from "../lib/cards";
+
+/** A connected app's tool as its owner reviewed it. */
+export type StoredTool = AppToolView & { schema: Record<string, unknown> };
 
 /**
  * Row level security is on for every table and no policies are defined, so the
@@ -314,6 +318,45 @@ export const publicProfiles = pgTable("public_profiles", {
   showAmounts: boolean().notNull().default(false),
   createdAt: createdAt(),
 }).enableRLS();
+
+/** Other apps someone connected over MCP, such as a broker. */
+export const mcpConnections = pgTable(
+  "mcp_connections",
+  {
+    id: id(),
+    userId: userId(),
+    name: text().notNull(),
+    url: text().notNull(),
+    status: text().$type<ConnectionStatus>().notNull().default("sign_in"),
+    /** Sign-in tokens, encrypted. The key is not in the database. */
+    secret: text(),
+    /** Set only while a sign-in is under way. A hash, like an invite's. */
+    stateHash: text().unique(),
+    tools: jsonb().$type<StoredTool[]>().notNull().default([]),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("mcp_connections_user_url").on(t.userId, t.url)],
+).enableRLS();
+
+/** Something to do in a connected app, held until its owner says yes. */
+export const mcpActions = pgTable(
+  "mcp_actions",
+  {
+    id: id(),
+    userId: userId(),
+    connectionId: uuid()
+      .notNull()
+      .references(() => mcpConnections.id, { onDelete: "cascade" }),
+    app: text().notNull(),
+    tool: text().notNull(),
+    title: text().notNull(),
+    args: jsonb().$type<Record<string, unknown>>().notNull(),
+    status: text().$type<ActionStatus>().notNull().default("waiting"),
+    result: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("mcp_actions_user").on(t.userId, t.createdAt)],
+).enableRLS();
 
 /** How often each person used a paid feature today. Holds counts only. */
 export const dailyUsage = pgTable(

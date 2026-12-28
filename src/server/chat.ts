@@ -1,9 +1,11 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { chatMessages, chatThreads } from "@/db/schema";
 import type { Card } from "@/lib/cards";
 import { getPortfolio } from "./holdings";
+import { getActions } from "./mcp/actions";
 import { getEntries } from "./transactions";
 
 export type StoredMessage = { id: string; role: "user" | "assistant"; text: string; cards: Card[] };
@@ -57,6 +59,8 @@ export async function refreshCards(
   const held = new Map(
     hasHoldings ? (await getPortfolio(userId)).holdings.map((h) => [h.id, h]) : [],
   );
+  const asked = messages.flatMap((m) => m.cards.flatMap((c) => (c.type === "approval" ? [c.approval.id] : [])));
+  const actions = new Map((await getActions(userId, asked)).map((a) => [a.id, a]));
   return messages.map((m) => ({
     ...m,
     cards: m.cards.map((c) => {
@@ -65,6 +69,10 @@ export async function refreshCards(
       }
       if (c.type === "holdings") {
         return { ...c, holdings: c.holdings.flatMap((h) => held.get(h.id) ?? []) };
+      }
+      if (c.type === "approval") {
+        // Disconnecting an app removes its requests, so they can no longer be approved.
+        return { ...c, approval: actions.get(c.approval.id) ?? { ...c.approval, status: "expired" as const } };
       }
       return c;
     }),
@@ -81,4 +89,22 @@ export async function saveMessage(
     .onConflictDoNothing()
     .returning({ id: chatMessages.id });
   return rows.length === 1;
+}
+
+/** Adds something Mr. Mehta says by himself, after a call or an approval. */
+export async function saveReply(userId: string, text: string): Promise<{ id: string; text: string }> {
+  const id = randomUUID();
+  await saveMessage({ id, threadId: await currentThread(userId), userId, role: "assistant", text, cards: [] });
+  return { id, text };
+}
+
+/** The person's last words, to answer in the same language. */
+export async function lastWords(userId: string): Promise<string> {
+  const [row] = await getDb()
+    .select({ text: chatMessages.text })
+    .from(chatMessages)
+    .where(and(eq(chatMessages.userId, userId), eq(chatMessages.role, "user")))
+    .orderBy(desc(chatMessages.createdAt))
+    .limit(1);
+  return row?.text ?? "Hello";
 }

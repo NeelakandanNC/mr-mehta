@@ -6,6 +6,8 @@ import type { Card, EntryView, ReviewView } from "@/lib/cards";
 import { api } from "@/lib/api";
 import { sendFile } from "@/lib/send-file";
 import type { ChatEvent } from "@/lib/chat-events";
+import { ApprovalCard } from "./approval-card";
+import { CallCard, type SpokenReply } from "./call-card";
 import { EntryCard } from "./entry-card";
 import { ImportReview, PasswordForm } from "./import-review";
 import { PitchCard } from "./pitch-card";
@@ -44,6 +46,7 @@ const EXAMPLES = [
   { lang: "ta", text: "இந்த மாசம் பணம் எங்கே போச்சு?" },
   { lang: "hi", text: "कल सब्ज़ी के 320 रुपये दिए" },
   { lang: "en", text: "How can I pay less tax?" },
+  { lang: "en", text: "Call my bank and ask what closing my FD early will cost" },
 ];
 
 export function Chat({
@@ -65,13 +68,15 @@ export function Chat({
   const [notice, setNotice] = useState<string | null>(null);
   /** The next message retells a sales call. */
   const [pitching, setPitching] = useState(false);
+  /** On a phone, the less used buttons stay folded away. */
+  const [extras, setExtras] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const mic = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    if (messages.length) end.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
   const update = useCallback((id: string, change: (m: Message) => Message) => {
@@ -95,6 +100,11 @@ export function Chat({
 
   const speaker = useSpeaker(setNotice);
   const { play, stop: hush } = speaker;
+
+  /** What came of a call or an approved action. */
+  const addReply = useCallback((reply: SpokenReply) => {
+    setMessages((all) => [...all, { ...reply, role: "assistant", cards: [] }]);
+  }, []);
 
   const send = useCallback(
     async (text: string, via: "voice" | "text", language: string | null = null) => {
@@ -254,10 +264,10 @@ export function Chat({
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto" role="log" aria-label="Conversation">
-        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-6 px-5 py-8">
+        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-5 px-4 py-6 lg:gap-6 lg:px-5 lg:py-8">
           {empty ? (
             <div className="my-auto">
-              <h1 className="text-4xl leading-tight font-bold [font-stretch:112%]">
+              <h1 className="text-3xl leading-tight font-bold [font-stretch:112%] sm:text-4xl">
                 What happened to your money today?
               </h1>
               <ul className="mt-6 border-t border-rule">
@@ -290,6 +300,7 @@ export function Chat({
                 onPassword={(password) => message.locked && void read(message.id, message.locked, password)}
                 onSaved={(reply) => finish(message.id, reply)}
                 onDismiss={() => update(message.id, (m) => ({ ...m, review: undefined, text: "Nothing was saved from this file." }))}
+                onReply={addReply}
                 onEntries={(entries) => {
                   applyEntries(entries);
                   onChanged();
@@ -301,19 +312,30 @@ export function Chat({
         </div>
       </div>
 
-      <div className="border-t border-rule bg-sheet px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="border-t border-rule bg-sheet px-3 pt-3 pb-3 lg:px-5 lg:pb-4">
         <div className="mx-auto w-full max-w-2xl">
           <p role="status" className={`text-center text-[15px] ${notice ? "font-medium text-cloth" : "text-ink-soft"} ${notice || status ? "mb-3" : ""}`}>
             {notice ?? status}
           </p>
           <form
-            className={`flex gap-4 ${empty ? "flex-col-reverse items-center" : "items-center"}`}
+            className={`flex gap-2 lg:gap-4 ${empty ? "flex-col-reverse items-center" : "items-center"}`}
             onSubmit={(event) => {
               event.preventDefault();
               submit();
             }}
           >
-            <div className="flex w-full items-end gap-2 rounded-md border border-rule bg-white p-1.5 has-[textarea:focus-visible]:border-ink-soft has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-turmeric">
+            <div className="flex w-full min-w-0 items-end gap-1 rounded-md border border-rule bg-white p-1.5 has-[textarea:focus-visible]:border-ink-soft has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-turmeric">
+              <button
+                type="button"
+                className="grid size-10 shrink-0 place-items-center rounded text-ink-soft lg:hidden"
+                aria-label="Add a file or check a sales call"
+                aria-expanded={extras}
+                onClick={() => setExtras(!extras)}
+              >
+                <svg viewBox="0 0 24 24" className={`size-6 transition-transform ${extras ? "rotate-45" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
               <textarea
                 ref={input}
                 rows={1}
@@ -321,7 +343,7 @@ export function Chat({
                 maxLength={4000}
                 aria-label="Message"
                 placeholder="Or type here"
-                className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none"
+                className="field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 outline-none lg:px-2"
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
                   // Indian-language keyboards use Enter to pick a word.
@@ -331,14 +353,14 @@ export function Chat({
                   }
                 }}
               />
-              <button className="button button-cloth" disabled={busy || !draft.trim()}>
+              <button className={`button button-cloth min-h-10 ${draft.trim() ? "" : "hidden lg:block"}`} disabled={busy || !draft.trim()}>
                 Send
               </button>
             </div>
             <button
               ref={mic}
               type="button"
-              className={`mic shrink-0 ${empty ? "my-2 size-28" : "size-16"}`}
+              className={`mic shrink-0 ${empty ? "my-1 size-24 lg:my-2 lg:size-28" : "size-14 lg:size-16"}`}
               data-listening={listening}
               aria-pressed={listening}
               aria-label={listening ? "Stop and send" : "Speak"}
@@ -352,6 +374,7 @@ export function Chat({
               {listening ? <StopIcon /> : <MicIcon />}
             </button>
           </form>
+          <div className={`${extras ? "" : "hidden"} lg:block`}>
           <div className="mt-3 flex flex-wrap justify-center gap-2 text-[15px]">
             <button type="button" className="button" disabled={busy} onClick={() => picker.current?.click()}>
               Add a statement or photo
@@ -361,7 +384,10 @@ export function Chat({
               className={`button ${pitching ? "button-cloth" : ""}`}
               aria-pressed={pitching}
               disabled={busy || recorder.state !== "idle"}
-              onClick={() => setPitching(!pitching)}
+              onClick={() => {
+                setPitching(!pitching);
+                setExtras(false);
+              }}
             >
               Check a sales call
             </button>
@@ -374,6 +400,7 @@ export function Chat({
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = ""; // so the same file can be chosen again
+                setExtras(false);
                 if (file) addFile(file);
               }}
             />
@@ -381,6 +408,7 @@ export function Chat({
           <p className="mt-2 text-center text-sm text-ink-soft">
             Files are read by Sarvam, which may keep them for up to 45 days. {APP_NAME} keeps only the rows you save.
           </p>
+          </div>
         </div>
       </div>
     </main>
@@ -395,6 +423,7 @@ function MessageView({
   onSpeak,
   onHush,
   onEntries,
+  onReply,
   onPassword,
   onSaved,
   onDismiss,
@@ -406,6 +435,7 @@ function MessageView({
   onSpeak: () => void;
   onHush: () => void;
   onEntries: (entries: EntryView[]) => void;
+  onReply: (reply: SpokenReply) => void;
   onPassword: (password: string) => void;
   onSaved: (reply: Reply) => void;
   onDismiss: () => void;
@@ -421,7 +451,7 @@ function MessageView({
   return (
     <div className="flex flex-col gap-3">
       {message.cards.map((card, index) => (
-        <CardView key={index} card={card} today={today} onEntries={onEntries} />
+        <CardView key={index} card={card} today={today} onEntries={onEntries} onReply={onReply} />
       ))}
       {message.review && <ImportReview review={message.review} today={today} onSaved={onSaved} onDismiss={onDismiss} />}
       {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
@@ -449,10 +479,12 @@ function CardView({
   card,
   today,
   onEntries,
+  onReply,
 }: {
   card: Card;
   today: string;
   onEntries: (entries: EntryView[]) => void;
+  onReply: (reply: SpokenReply) => void;
 }) {
   switch (card.type) {
     case "entries":
@@ -486,6 +518,10 @@ function CardView({
       return <PlanCard plan={card.plan} />;
     case "pitch":
       return <PitchCard pitch={card.pitch} />;
+    case "approval":
+      return <ApprovalCard approval={card.approval} onReply={onReply} />;
+    case "call":
+      return <CallCard call={card.call} onReply={onReply} />;
   }
 }
 

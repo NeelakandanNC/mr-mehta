@@ -7,12 +7,13 @@ import { pastTurns } from "@/server/agent/history";
 import { runAgent } from "@/server/agent/loop";
 import { systemPrompt } from "@/server/agent/prompt";
 import { getUser, unauthorized } from "@/server/auth";
+import { appTools } from "@/server/mcp/agent-tools";
 import { currentThread, loadMessages, saveMessage } from "@/server/chat";
 import { complete, type ChatMessage } from "@/server/sarvam/chat";
 import { SarvamError } from "@/server/sarvam/client";
 import { overLimit } from "@/server/usage";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const HISTORY = 16;
 
@@ -40,8 +41,9 @@ export async function POST(request: Request) {
   if (!isNew) return Response.json({ error: "That message was already sent." }, { status: 409 });
 
   const today = todayIST();
+  const apps = await appTools(user.id);
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(today, { text, language }) },
+    { role: "system", content: systemPrompt(today, { text, language }, apps.names) },
     ...pastTurns(history),
     { role: "user", content: text },
   ];
@@ -73,6 +75,7 @@ export async function POST(request: Request) {
             language,
             today,
             saved: new Set(),
+            apps: apps.tools,
             onCard: (card) => {
               cards.push(card);
               send({ type: "card", card });

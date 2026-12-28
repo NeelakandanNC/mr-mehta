@@ -4,6 +4,8 @@ import { addMonths, todayIST } from "@/lib/date";
 import { formatINR } from "@/lib/money/format";
 import { getFamily } from "./family";
 import { getPortfolio } from "./holdings";
+import { listConnections } from "./mcp/connections";
+import { canConnect } from "./mcp/vault";
 import { getPlan } from "./plan";
 import { ownProfile } from "./profile";
 import { monthFlow, monthlyTotals, queryIncome, querySpending, spendingCalendar } from "./spending";
@@ -22,7 +24,7 @@ async function spendingChange(userId: string, today: string, now: bigint): Promi
 }
 
 export async function getOverview(userId: string, today = todayIST()): Promise<Overview> {
-  const [spent, spentMonths, spentRecent, earned, year, earnedMonths, earnedRecent, portfolio, family, calendar, tax, plan, profile] =
+  const [spent, spentMonths, spentRecent, earned, year, earnedMonths, earnedRecent, portfolio, family, calendar, tax, plan, profile, apps] =
     await Promise.all([
       querySpending(userId, { period: "this_month" }, today),
       monthlyTotals(userId, "expense", today),
@@ -43,6 +45,7 @@ export async function getOverview(userId: string, today = todayIST()): Promise<O
       ),
       getPlan(userId, today),
       ownProfile(userId, today),
+      listConnections(userId),
     ]);
   return {
     expense: {
@@ -60,5 +63,7 @@ export async function getOverview(userId: string, today = todayIST()): Promise<O
     profile,
     tax: tax.view,
     taxProblem: tax.problem,
+    apps,
+    canConnect: canConnect(),
   };
 }

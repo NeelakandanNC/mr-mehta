@@ -199,6 +199,41 @@ export type PitchView = {
   language: string;
 };
 
+/** One thing a connected app can do. */
+export type AppToolView = {
+  name: string;
+  title: string;
+  about: string;
+  /** It changes something, or might, so it waits for a yes every time. */
+  asks: boolean;
+  on: boolean;
+};
+
+/** "review" means signed in, but its tools are not turned on yet. */
+export type ConnectionStatus = "sign_in" | "review" | "on";
+export type AppView = { id: string; name: string; host: string; status: ConnectionStatus; tools: AppToolView[] };
+
+/** "unclear" means the app never answered, so it may or may not have happened. */
+export type ActionStatus = "waiting" | "running" | "done" | "failed" | "unclear" | "declined" | "expired";
+export type ApprovalView = {
+  id: string;
+  app: string;
+  title: string;
+  details: { label: string; value: string }[];
+  status: ActionStatus;
+};
+
+/** A call the voice agent is ready to make. */
+export type CallView = {
+  institution: string;
+  about: string;
+  details: string;
+  name: string;
+  language: string;
+  /** Marks the call as this person's. It says nothing about them. */
+  caller: string;
+};
+
 export type Card =
   | { type: "entries"; title: "added" | "changed" | "undone" | "found"; entries: EntryView[] }
   | { type: "spending"; spending: SpendingView }
@@ -207,7 +242,9 @@ export type Card =
   | { type: "tax"; tax: TaxView }
   | { type: "family"; family: FamilyView }
   | { type: "pitch"; pitch: PitchView }
-  | { type: "plan"; plan: PlanView };
+  | { type: "plan"; plan: PlanView }
+  | { type: "approval"; approval: ApprovalView }
+  | { type: "call"; call: CallView };
 
 /** Everything the fixed pages show. */
 export type Overview = {
@@ -228,6 +265,9 @@ export type Overview = {
   profile: { slug: string; view: ProfileView } | null;
   tax: TaxView | null;
   taxProblem: string | null;
+  apps: AppView[];
+  /** False until this site has a key to lock sign-ins with. */
+  canConnect: boolean;
 };
 
 /** What a row in an uploaded file can be saved as. */

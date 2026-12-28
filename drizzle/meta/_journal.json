@@ -29,6 +29,13 @@
       "when": 1798383759618,
       "tag": "0003_plans_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798460890984,
+      "tag": "0004_connected_apps",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,10 @@ const LIMITS = {
   speak: { each: 60, all: 1000 },
   file: { each: 10, all: 150 },
   pitch: { each: 15, all: 300 },
+  // The voice agent is billed by the minute.
+  call: { each: 3, all: 30 },
+  connect: { each: 30, all: 600 },
+  app: { each: 150, all: 3000 },
 } as const;
 
 /** Counts one use. Returns a message to show when a limit is reached, else null. */

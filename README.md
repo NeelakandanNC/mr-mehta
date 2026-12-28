@@ -20,6 +20,7 @@ Built for the Sarvam Year-End Hackathon, track "Save More Money".
 | Dictate | Tidies a long retelling of a sales call into clear text | `src/server/sarvam/dictate.ts` |
 | Sarvam Translate | Puts the questions to ask the caller in your language | `src/server/sarvam/translate.ts` |
 | Bulbul v4 Flash | Reads replies aloud in 11 languages | `src/server/sarvam/speak.ts` |
+| Voice Agents | Makes the enquiry call to a bank, insurer or broker, and writes up what they said | `src/server/voice-agent.ts`, `src/components/use-call.ts` |
 
 Nothing read from a file is saved until you have checked it. Files go to Sarvam, which may keep them for up
 to 45 days. Mr. Mehta keeps only the rows you save.
@@ -27,6 +28,25 @@ to 45 days. Mr. Mehta keeps only the rows you save.
 The model never does arithmetic. Totals, interest and tax come from tested TypeScript in `src/lib/money`
 and `src/tax`. Tax rules are for Tax Year 2026-27 and each figure links to its source. Some are not yet
 verified, and the app says which.
+
+## Calls
+
+Say "Call my bank and ask what closing my FD early will cost". Mr. Mehta fills in a card with the questions, you
+check it, and a Sarvam voice agent speaks. Phone lines are not switched on yet, so for now the call runs in the
+browser and you, or someone beside you, answer for the bank. Afterwards you get notes of what was answered and
+what was not.
+
+## Other apps
+
+On the Apps page you can connect any finance app that has a remote MCP server, such as Zerodha Kite, Upstox,
+INDmoney or Dhan. There is a made-up sample broker to try it with.
+
+- Tools the app marks as read-only run by themselves. Everything else is held on a card that shows exactly what
+  will be sent, and runs once, only after you tap Approve.
+- You sign in on the app's own page. Tokens are encrypted before they are stored.
+- Only public https addresses are allowed, checked again at the moment of connecting.
+- What an app returns is treated as data. It cannot add to or change your book.
+- Mr. Mehta never suggests what to buy or sell.
 
 This is a prototype. It gives information, not professional advice, and is not a registered adviser.
 

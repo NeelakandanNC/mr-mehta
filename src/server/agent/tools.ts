@@ -7,8 +7,12 @@ import type { ToolSpec } from "@/server/sarvam/chat";
 import { TAX_SKILLS, loadTaxSkill } from "@/tax/skills";
 import { ORDERS } from "@/lib/money/plan";
 import { getFamily } from "@/server/family";
+import type { AppTool } from "@/server/mcp/agent-tools";
 import { getPlan, saveDebt, saveDebtPlan, saveGoal } from "@/server/plan";
 import { checkPitch } from "@/server/pitch";
+import { callerId, callsReady } from "@/server/voice-agent";
+import { CALL_LANGUAGES } from "@/lib/call";
+import { redact } from "@/lib/redact";
 import { addHoldings, getPortfolio, HOLDING_TYPES, updatePrice } from "@/server/holdings";
 import { queryIncome, querySpending } from "@/server/spending";
 import { getTax, saveTaxDetails, TAX_DETAILS, type TaxDetail } from "@/server/tax";
@@ -31,6 +35,10 @@ export type ToolContext = {
   onCard: (card: Card) => void;
   /** Entries already saved for this message, so a repeated call can't double them. */
   saved: Set<string>;
+  /** Tools from the apps the user connected. */
+  apps?: Map<string, AppTool>;
+  /** Set once an app's words are in front of the model. */
+  readApp?: boolean;
 };
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
@@ -363,6 +371,22 @@ const TOOLS = {
       return showPlan(ctx);
     },
   ),
+  prepare_bank_call: tool(
+    "Get a phone call to a bank, insurer, lender, fund house or broker ready, to ask something for the user. Shows a card with a button that starts it. Use it when the user wants someone called, or wants help with a call they dread.",
+    z.object({
+      institution: z.string().max(60).describe('Who to call, e.g. "HDFC Bank"'),
+      about: z.string().max(120).describe('In English, a few words, e.g. "Closing a fixed deposit early"'),
+      questions: z.string().max(700).describe("In English: what to find out and every fact the user gave for the call. Never add a fact they did not give"),
+      user_name: z.string().max(40).optional().describe("Only if the user said their name"),
+      language: z.enum(CALL_LANGUAGES).optional().describe("The language to speak on the call, if the user asked for one"),
+    }),
+    async ({ institution, about, questions, user_name, language }, ctx) => {
+      if (!callsReady()) return { status: "Calls are not set up on this site yet. Say so." };
+      const details = redact(questions);
+      ctx.onCard({ type: "call", call: { institution, about, details, name: user_name ?? "", language: language ?? "Hindi", caller: callerId(ctx.userId) } });
+      return { status: "The call is ready on the card but has not been made. The user taps Start the call. For now it runs in the browser, with the user or someone beside them speaking for the bank." };
+    },
+  ),
   get_family_summary: tool(
     "This month's combined income and spending and total investments for the user's family, by member. Shows a card.",
     z.object({}),
@@ -378,6 +402,11 @@ const TOOLS = {
   ),
 };
 
+/** These change the book. Words from a connected app must never set them off. */
+const CHANGES_BOOK = new Set<string>([
+  "add_transactions", "edit_transaction", "undo_last", "add_holdings", "update_holding_price", "save_goals", "save_debts",
+]);
+
 export const TOOL_SPECS: ToolSpec[] = Object.entries(TOOLS).map(([name, t]) => {
   const parameters = z.toJSONSchema(t.input) as Record<string, unknown>;
   delete parameters.$schema;
@@ -386,14 +415,22 @@ export const TOOL_SPECS: ToolSpec[] = Object.entries(TOOLS).map(([name, t]) => {
 
 /** Runs a tool and always returns text for the model, including for bad input. */
 export async function runTool(name: string, rawArgs: string, ctx: ToolContext): Promise<string> {
-  if (!Object.hasOwn(TOOLS, name)) return JSON.stringify({ error: `There is no tool "${name}".` });
+  const app = ctx.apps?.get(name);
+  if (!app && !Object.hasOwn(TOOLS, name)) return JSON.stringify({ error: `There is no tool "${name}".` });
   let args: unknown;
   try {
     args = JSON.parse(rawArgs || "{}");
   } catch {
     return JSON.stringify({ error: "The arguments were not valid JSON." });
   }
+  if (ctx.readApp && CHANGES_BOOK.has(name)) {
+    return JSON.stringify({ error: "Nothing was saved. This came from a connected app, so tell the user what you would add and ask them to say yes first." });
+  }
   try {
+    if (app) {
+      ctx.readApp = true;
+      return JSON.stringify(await app.run(z.record(z.string(), z.unknown()).parse(args), ctx));
+    }
     return JSON.stringify(await TOOLS[name as keyof typeof TOOLS].run(args, ctx));
   } catch (error) {
     if (error instanceof z.ZodError) {
