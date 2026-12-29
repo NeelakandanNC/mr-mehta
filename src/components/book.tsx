@@ -45,6 +45,8 @@ function pageFor(card: Card): PageName | null {
     }
     case "spending":
       return card.spending.kind;
+    case "chart":
+      return card.chart.kind;
     case "holdings":
     case "portfolio":
       return "invested";

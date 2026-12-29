@@ -15,6 +15,7 @@ import { PlanCard } from "./plan-card";
 import { FamilySheet } from "./family-sheet";
 import { HoldingList } from "./holding-list";
 import { MixBar } from "./charts";
+import { InstantChart } from "./instant-chart";
 import { SpendingChart } from "./spending-chart";
 import { TaxSheet } from "./tax-sheet";
 import { speechLanguage, wordsToSpeak } from "@/lib/speech";
@@ -491,6 +492,8 @@ function CardView({
       return <EntryCard card={card} today={today} onChange={onEntries} />;
     case "spending":
       return <SpendingChart spending={card.spending} />;
+    case "chart":
+      return <InstantChart chart={card.chart} />;
     case "holdings":
       return card.holdings.length === 0 ? null : (
         <section className="rounded-md border border-rule bg-sheet" aria-label="Investments">

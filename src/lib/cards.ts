@@ -46,6 +46,32 @@ export type SpendingView = {
 
 export type MonthBar = { month: string; fullMonth: string; amount: string; height: number };
 
+/** Which colour a mark takes: money out, money in, or the period being compared with. */
+export type Tone = "expense" | "income" | "before";
+export type ChartMark = { tone: Tone; amount: string; /** 0 to 100 on the card's one scale */ size: number };
+
+/** A chart put together for one question. The server picks the form and works out every number. */
+export type ChartView = {
+  /** The page it belongs to. */
+  kind: "expense" | "income";
+  title: string;
+  periodLabel: string;
+  headline: { label: string; amount: string };
+  /** Columns run through time. Bars rank things. Pairs set two periods side by side. */
+  form: "columns" | "bars" | "pairs";
+  legend: { tone: Tone; label: string }[];
+  /** One chart each, all on the same scale. */
+  panels: {
+    label: string | null;
+    total: string;
+    /** The usual level, drawn as a line across. */
+    average: { amount: string; size: number } | null;
+    points: { label: string; full: string; /** Not over yet */ partial: boolean; note: string | null; marks: ChartMark[] }[];
+  }[];
+  facts: { label: string; value: string }[];
+  notes: string[];
+};
+
 /** What this month's income has gone on so far. */
 export type FlowView = { received: string; gap: string; over: boolean; /** 0 to 100 */ spentWidth: number };
 
@@ -237,6 +263,7 @@ export type CallView = {
 export type Card =
   | { type: "entries"; title: "added" | "changed" | "undone" | "found"; entries: EntryView[] }
   | { type: "spending"; spending: SpendingView }
+  | { type: "chart"; chart: ChartView }
   | { type: "holdings"; holdings: HoldingView[] }
   | { type: "portfolio"; portfolio: PortfolioView }
   | { type: "tax"; tax: TaxView }

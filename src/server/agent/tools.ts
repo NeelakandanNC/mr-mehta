@@ -14,6 +14,7 @@ import { callerId, callsReady } from "@/server/voice-agent";
 import { CALL_LANGUAGES } from "@/lib/call";
 import { redact } from "@/lib/redact";
 import { addHoldings, getPortfolio, HOLDING_TYPES, updatePrice } from "@/server/holdings";
+import { getChart, SPLITS } from "@/server/chart";
 import { queryIncome, querySpending } from "@/server/spending";
 import { getTax, saveTaxDetails, TAX_DETAILS, type TaxDetail } from "@/server/tax";
 import { undoLast } from "@/server/undo";
@@ -231,7 +232,7 @@ const TOOLS = {
     },
   ),
   query_income: tool(
-    "Total income and its split by source for a period. Shows a chart. Use a period, or from and to.",
+    "Total income and its split by source for a period. Shows a chart. Use a period, or from and to. For income set against spending, or what was saved, use draw_chart instead.",
     z.object({ period: z.enum(PERIODS).optional(), from: date.optional(), to: date.optional() }),
     async (args, ctx) => {
       const income = await queryIncome(ctx.userId, args, ctx.today);
@@ -241,6 +242,37 @@ const TOOLS = {
         period: income.periodLabel,
         total: income.total,
         by_source: income.categories.map((c) => `${c.label}: ${c.amount} (${c.share}%)`),
+      };
+    },
+  ),
+  draw_chart: tool(
+    "Draw a chart made for the question, from the user's own entries. Use it for change over time, what was saved, habits, comparing periods or categories, places, or ways of paying.",
+    z.object({
+      show: z.enum(["spending", "income", "both"]).describe("both sets money in beside money out"),
+      by: z.enum(SPLITS).describe("month, week or day: how it changed over time. weekday: which day of the week. place: which shops. category: ranks, and the usual choice with compare"),
+      categories: z.array(category).max(4).optional().describe("Only the ones asked about. Two or more get a chart each"),
+      last_months: z.number().int().min(1).max(12).optional().describe('Counts this month. "Last few months" is 6'),
+      period: z.enum(PERIODS).optional(),
+      from: date.optional(),
+      to: date.optional(),
+      compare: z.boolean().optional().describe("true only when the question sets one period against the one before it, never to compare categories with each other. For this month against last month, use period this_month"),
+    }),
+    async (args, ctx) => {
+      const chart = await getChart(ctx.userId, args, ctx.today);
+      if (!chart) return { status: "nothing recorded for this. Say so" };
+      ctx.onCard({ type: "chart", chart });
+      return {
+        chart: chart.title,
+        period: chart.periodLabel,
+        [chart.headline.label]: chart.headline.amount,
+        facts: chart.facts.map((f) => `${f.label}: ${f.value}`),
+        values: chart.panels.map((p) => ({
+          of: p.label ?? undefined,
+          total: p.total,
+          average: p.average?.amount,
+          points: p.points.map((q) => `${q.full}${q.partial ? " (not complete)" : ""}: ${q.marks.map((m) => (q.marks.length > 1 ? `${m.tone === "before" ? "before" : m.tone === "income" ? "in" : chart.form === "pairs" ? "now" : "out"} ${m.amount}` : m.amount)).join(", ")}`),
+        })),
+        note: chart.notes,
       };
     },
   ),

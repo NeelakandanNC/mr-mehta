@@ -29,6 +29,13 @@ The model never does arithmetic. Totals, interest and tax come from tested TypeS
 and `src/tax`. Tax rules are for Tax Year 2026-27 and each figure links to its source. Some are not yet
 verified, and the app says which.
 
+## Charts made for the question
+
+Ask "how has my food spending been over the last few months?" and the chat draws a chart for that question from
+your own entries. The model only chooses what to show: spending, income or both, which categories, what period, and
+whether it runs by month, week, day, weekday, place or way of paying. `src/server/chart.ts` reads your entries, works
+out every figure and picks the form, so no number on a chart comes from the model.
+
 ## Calls
 
 Say "Call my bank and ask what closing my FD early will cost". Mr. Mehta fills in a card with the questions, you
