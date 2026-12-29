@@ -13,11 +13,11 @@ Built for the Sarvam Year-End Hackathon, track "Save More Money".
 ## Launch video
 
 Fifty seconds, in five languages. The English voice is Bulbul v4 Flash. Sarvam Content Studio dubbed it into the
-other four, and the words on screen are translated too. Pick a picture to open the video.
+other four, and the words on screen are translated too. Pick a picture to play the video.
 
 | English | தமிழ் | తెలుగు | हिन्दी | मराठी |
 |---|---|---|---|---|
-| [![Watch in English](docs/launch/english.jpg)](docs/launch/english.mp4) | [![தமிழில் பார்க்க](docs/launch/tamil.jpg)](docs/launch/tamil.mp4) | [![తెలుగులో చూడండి](docs/launch/telugu.jpg)](docs/launch/telugu.mp4) | [![हिन्दी में देखें](docs/launch/hindi.jpg)](docs/launch/hindi.mp4) | [![मराठीत पाहा](docs/launch/marathi.jpg)](docs/launch/marathi.mp4) |
+| [![Watch in English](public/launch/english.jpg)](https://mr-mehta.vercel.app/launch/english.mp4) | [![தமிழில் பார்க்க](public/launch/tamil.jpg)](https://mr-mehta.vercel.app/launch/tamil.mp4) | [![తెలుగులో చూడండి](public/launch/telugu.jpg)](https://mr-mehta.vercel.app/launch/telugu.mp4) | [![हिन्दी में देखें](public/launch/hindi.jpg)](https://mr-mehta.vercel.app/launch/hindi.mp4) | [![मराठीत पाहा](public/launch/marathi.jpg)](https://mr-mehta.vercel.app/launch/marathi.mp4) |
 
 ## What Sarvam does here
 
@@ -32,7 +32,7 @@ other four, and the words on screen are translated too. Pick a picture to open t
 | Sarvam Translate | Puts the questions to ask the caller in your language | `src/server/sarvam/translate.ts` |
 | Bulbul v4 Flash | Reads replies aloud in 11 languages | `src/server/sarvam/speak.ts` |
 | Voice Agents | Makes the enquiry call to a bank, insurer or broker, and writes up what they said | `src/server/voice-agent.ts`, `src/components/use-call.ts` |
-| Content Studio | Dubs the launch video into Tamil, Telugu, Hindi and Marathi, keeping the same voice | `docs/launch` |
+| Content Studio | Dubs the launch video into Tamil, Telugu, Hindi and Marathi, keeping the same voice | `public/launch` |
 
 Nothing read from a file is saved until you have checked it. Files go to Sarvam, which may keep them for up
 to 45 days. Mr. Mehta keeps only the rows you save.
@@ -109,7 +109,7 @@ Mr. Mehta உங்கள் பணத்தைப் பற்றி உங்�
 - **வரி:** புதிய முறை, பழைய முறை இரண்டையும் உங்கள் எண்களை வைத்து ஒப்பிடுவார்.
 - **விற்பனை அழைப்பு வந்தால்:** அவர்கள் சொன்னதைச் சொல்லுங்கள். என்ன கேட்க வேண்டும் என்று அவர் சொல்வார்.
 
-**வீடியோ:** [தமிழில் பாருங்கள்](docs/launch/tamil.mp4). Sarvam Content Studio மூலம் தமிழுக்கு மாற்றப்பட்டது.
+**வீடியோ:** [தமிழில் பாருங்கள்](https://mr-mehta.vercel.app/launch/tamil.mp4). Sarvam Content Studio மூலம் தமிழுக்கு மாற்றப்பட்டது.
 
 இது ஒரு முன்மாதிரி. தகவல் மட்டுமே தருகிறது. இது தொழில்முறை ஆலோசனை அல்ல, பதிவு பெற்ற ஆலோசகரும் அல்ல.
 
@@ -125,7 +125,7 @@ Mr. Mehta మీ డబ్బు గురించి మీ భాషలోన
 - **పన్ను:** కొత్త విధానం, పాత విధానం రెండింటినీ మీ లెక్కలతో పోల్చి చూపిస్తారు.
 - **ఏదైనా అమ్మడానికి కాల్ వస్తే:** వాళ్లు ఏం చెప్పారో చెప్పండి. ఏం అడగాలో ఆయన చెప్తారు.
 
-**వీడియో:** [తెలుగులో చూడండి](docs/launch/telugu.mp4). Sarvam Content Studio తో తెలుగులోకి డబ్ చేశాం.
+**వీడియో:** [తెలుగులో చూడండి](https://mr-mehta.vercel.app/launch/telugu.mp4). Sarvam Content Studio తో తెలుగులోకి డబ్ చేశాం.
 
 ఇది ఒక నమూనా మాత్రమే. ఇది సమాచారం ఇస్తుంది, వృత్తిపరమైన సలహా కాదు. ఇది నమోదైన సలహాదారు కాదు.
 
@@ -141,7 +141,7 @@ Mr. Mehta से आप अपने पैसों के बारे मे�
 - **टैक्स:** वे आपके आँकड़ों पर नई और पुरानी, दोनों व्यवस्थाओं की तुलना करते हैं।
 - **कुछ बेचने का फ़ोन आए, तो:** उन्होंने जो कहा वह बताइए। क्या पूछना है, यह Mr. Mehta बताएँगे।
 
-**वीडियो:** [हिन्दी में देखिए](docs/launch/hindi.mp4)। इसे Sarvam Content Studio से हिन्दी में डब किया गया है।
+**वीडियो:** [हिन्दी में देखिए](https://mr-mehta.vercel.app/launch/hindi.mp4)। इसे Sarvam Content Studio से हिन्दी में डब किया गया है।
 
 यह एक प्रोटोटाइप है। यह जानकारी देता है, पेशेवर सलाह नहीं, और यह पंजीकृत सलाहकार नहीं है।
 
@@ -157,6 +157,6 @@ Mr. Mehta यांच्याशी तुम्ही तुमच्या �
 - **टॅक्स:** तुमच्या आकड्यांवर नवी आणि जुनी, दोन्ही पद्धतींची तुलना करतात.
 - **काही विकण्यासाठी कॉल आला, तर:** ते काय म्हणाले ते सांगा. काय विचारायचं ते Mr. Mehta सांगतात.
 
-**व्हिडिओ:** [मराठीत पाहा](docs/launch/marathi.mp4). तो Sarvam Content Studio ने मराठीत डब केला आहे.
+**व्हिडिओ:** [मराठीत पाहा](https://mr-mehta.vercel.app/launch/marathi.mp4). तो Sarvam Content Studio ने मराठीत डब केला आहे.
 
 हा एक प्रोटोटाइप आहे. तो माहिती देतो, व्यावसायिक सल्ला नाही, आणि तो नोंदणीकृत सल्लागार नाही.
